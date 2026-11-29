@@ -53,7 +53,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--sky);color:var(-
 .basket .b svg{width:40px;height:40px}
 .bigtext{width:100%;text-align:center;font-weight:700;font-size:min(22vw,110px);color:var(--barn);line-height:1}
 .sum{width:100%;display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;font-weight:700;font-size:44px;color:var(--ink)}
-.sum svg{width:34px;height:34px}.sum .g{display:flex;flex-wrap:wrap;max-width:40%;justify-content:center}
+.sum svg{width:min(13vw,58px);height:min(13vw,58px)}.sum .g{display:flex;flex-wrap:wrap;max-width:43%;justify-content:center}
 .party{position:fixed;inset:0;z-index:20;display:none;place-items:center;background:rgba(255,253,246,.92)}
 .party.on{display:grid}
 .party .box{text-align:center}
@@ -89,11 +89,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--sky);color:var(-
 @keyframes pickup{to{transform:translate(-50%,160%) scale(.4);opacity:0}}
 .countpop{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);font-weight:700;font-size:min(30vw,130px);color:var(--barn);text-shadow:0 4px 0 #fff,0 0 12px #fff;animation:cpop .9s ease-out forwards;pointer-events:none}
 @keyframes cpop{0%{transform:translate(-50%,-50%) scale(.3);opacity:0}25%{transform:translate(-50%,-50%) scale(1.1);opacity:1}100%{transform:translate(-50%,-80%) scale(1);opacity:0}}
-.tile.stage svg{width:90%;height:90%}
-.basket .b.ord svg{width:56px;height:56px}
+.tile.stage svg{width:96%;height:96%}
+.basket .b.ord svg{width:64px;height:64px}
 .seq{width:100%;display:flex;justify-content:center;gap:6px}
 .seq .mini,.seq .slot{width:min(21vw,96px);aspect-ratio:1;border-radius:16px;background:#fff;border:3px solid #efe7d3;display:grid;place-items:center}
-.seq .mini svg{width:92%;height:92%}
+.seq .mini svg{width:98%;height:98%}
 .seq .slot{border:3px dashed var(--barn);font-weight:700;font-size:40px;color:var(--barn)}
 .tile .eggn{position:absolute;inset:0;display:grid;place-items:center;font-weight:700;font-size:min(14vw,60px);color:var(--barn);text-shadow:0 3px 0 #fff,0 0 8px #fff;animation:popin2 .35s cubic-bezier(.3,1.6,.5,1)}
 @keyframes popin2{from{transform:scale(0)}}
@@ -249,10 +249,10 @@ const SPOTS = [
   {id:'coop',   name:'Coop',   x:76, y:56},
   {id:'barn',   name:'Barn',   x:28, y:33},
   {id:'shed',   name:'Shed',   x:74, y:32},
-  {id:'market', name:'Market', x:50, y:79},
+  {id:'market', name:'Market', x:50, y:81},
 ];
 // open grass spots where flowers can grow (kept clear of buildings and inside the phone crop)
-const FLOWER_SLOTS = [[50,60],[12,133],[86,126],[50,74],[24,134],[76,134],[14,147],[86,142],[48,88],[26,148],[74,148],[18,156],[82,156],[36,157],[64,157]];
+const FLOWER_SLOTS = [[50,60],[12,133],[86,126],[50,74],[24,134],[76,134],[14,147],[86,142],[48,88],[26,148],[74,148],[18,156],[82,156],[31,158],[69,158]];
 let justGrew = false;
 function drawFarm(){
   const W=100, H=160, SN = SEASON[season];
@@ -313,6 +313,8 @@ const SNOWCAP = {
   garden:'<rect x="-14" y="-6.5" width="28" height="4" rx="2" fill="#fff"/>',
   market:'<path d="M-18 -10.5h36" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>',
 };
+// [bottom edge of each building, shadow half-width]
+const FOOT = {barn:[16,16.5], shed:[14,13.5], coop:[11,13.5], garden:[12,16], market:[10,18.5]};
 function spotArt(){
   const art = {
     barn: `<path d="M-14 0 L0 -14 L14 0 V16 H-14Z" fill="#d9473b"/><path d="M-14 0 L0 -14 L14 0" stroke="#fff" stroke-width="1.6" fill="none"/><rect x="-6" y="4" width="12" height="12" fill="#fff"/><path d="M-6 4l12 12M6 4l-12 12" stroke="#d9473b" stroke-width="1.4"/>`,
@@ -322,10 +324,10 @@ function spotArt(){
     market: `<rect x="-16" y="-2" width="32" height="12" fill="#fffdf6"/><path d="M-18 -2 h36 l-3 -8 h-30z" fill="#ff6f61"/><path d="M-12 -10 l-2 8M-4 -10 v8M4 -10 v8M12 -10 l2 8" stroke="#fff" stroke-width="1.6"/><g transform="translate(-12 0) scale(.08)">${S.apple}</g><g transform="translate(-2 0) scale(.08)">${S.carrot}</g><g transform="translate(6 0) scale(.08)">${S.tomato}</g>`
   };
   return SPOTS.map(s=>`<g class="spot" data-id="${s.id}" transform="translate(${s.x} ${s.y*1.6})" role="button" tabindex="0" aria-label="${s.name}"><g class="press">
-    <ellipse cx="0" cy="16" rx="17" ry="3" fill="#000" opacity=".12"/>
+    <ellipse cx="0" cy="${FOOT[s.id][0]}" rx="${FOOT[s.id][1]}" ry="2.6" fill="#000" opacity=".12"/>${s.id==='coop'?'<ellipse cx="-18.5" cy="13.2" rx="5" ry="1.4" fill="#000" opacity=".12"/>':''}
     <rect x="-19" y="-18" width="38" height="40" fill="transparent"/>
     ${art[s.id]}${season==='winter'?SNOWCAP[s.id]:''}
-    <text class="lbl" y="25" style="font-size:5.5px;stroke-width:${season==='winter'?1.6:1.2}px;${season==='winter'?'stroke:#5b6b78;':''}">${s.name}</text></g></g>`).join('');
+    <text class="lbl" y="${FOOT[s.id][0]+7.5}" style="font-size:5.5px;stroke-width:${season==='winter'?1.6:1.2}px;${season==='winter'?'stroke:#5b6b78;':''}">${s.name}</text></g></g>`).join('');
 }
 
 // ---------- mode switch (hold so toddlers don't flip it) ----------
@@ -524,7 +526,7 @@ const GAMES = {
       play.append(bask);
     } else {
       const names = ['seed','sprout','flower',crop.many];
-      const card = s => `<svg viewBox="0 0 200 200">${plantArt([0,2,3,4][s], crop, '', true)}</svg>`;
+      const card = s => `<svg viewBox="28 44 144 150">${plantArt([0,2,3,4][s], crop, '', true)}</svg>`;
       if(Math.random()<.5){
         let n = 0;
         setPrompt('Put them in order: seed first!', `How do ${crop.many} grow? Tap the pictures in order. What comes first?`);
