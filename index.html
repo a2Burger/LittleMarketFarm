@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Little Market Farm project -->
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Little Market Farm</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, gentle, encouraging; spoken more than read
+   IDEA: a picture-book farm you poke with a finger
+   PICTURE: the farm scene itself, each building a big button
+   COLOUR and TYPE: sky blue, meadow green, barn red, sunflower yellow; Fredoka rounded
+   LAYOUT: one full-screen scene; mini-games take over the whole screen */
+:root{--sky:#8fd3f4;--grass:#7cc95a;--grass2:#5aae43;--barn:#d9473b;--sun:#ffc93c;--ink:#2d2a26;--card:#fffdf6}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--sky);color:var(--ink);font:18px/1.3 Fredoka,"Trebuchet MS",system-ui,sans-serif}
+#app{position:fixed;inset:0;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;gap:8px;z-index:5}
+.title{font-weight:700;font-size:22px;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.18)}
+.pill{border:0;border-radius:999px;padding:10px 16px;font:700 16px Fredoka,sans-serif;background:#fff;color:var(--ink);box-shadow:0 3px 0 rgba(0,0,0,.15);min-height:44px;position:relative;overflow:hidden}
+.pill .fill{position:absolute;inset:0;background:var(--sun);transform:scaleX(0);transform-origin:left;z-index:0}
+.pill span{position:relative;z-index:1}
+#scene{flex:1;position:relative;background:linear-gradient(#8fd3f4,#b4e3f8 30%,var(--grass) 30% 44%,#6cc04f 44%)}
+#scene svg{position:absolute;inset:0;width:100%;height:100%}
+.spot{cursor:pointer}
+.spot .press{transform-box:fill-box;transform-origin:center;transition:transform .1s}
+.spot.down .press{transform:scale(.94)}
+.spot:focus{outline:none}
+.spot:focus-visible .press{filter:drop-shadow(0 0 1.5px #fff)}
+.lbl{font:700 22px Fredoka,sans-serif;fill:#fff;paint-order:stroke;stroke:rgba(0,0,0,.35);stroke-width:5px;text-anchor:middle}
+#game{position:fixed;inset:0;background:var(--card);display:none;flex-direction:column;z-index:10}
+#game.on{display:flex}
+.gtop{display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--grass)}
+.home{width:56px;height:56px;border-radius:50%;border:0;background:#fff;box-shadow:0 3px 0 rgba(0,0,0,.15);display:grid;place-items:center}
+.prompt{flex:1;font-weight:700;font-size:21px;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.2)}
+.say{width:56px;height:56px;border-radius:50%;border:0;background:var(--sun);box-shadow:0 3px 0 rgba(0,0,0,.15);display:grid;place-items:center}
+.stars{display:flex;justify-content:center;gap:8px;padding:8px}
+.star{width:26px;height:26px;border-radius:50%;background:#e8e2d2}
+.star.got{background:var(--sun)}
+#play{flex:1;position:relative;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:14px;padding:16px}
+.tile{width:min(28vw,130px);aspect-ratio:1;border-radius:26px;background:#fff;border:4px solid #efe7d3;display:grid;place-items:center;box-shadow:0 5px 0 #e3d9c0;transition:transform .15s,opacity .3s}
+.tile:active{transform:scale(.94)}
+.tile svg{width:78%;height:78%}
+.tile.big{width:min(38vw,170px)}
+.tile.num{font-weight:700;font-size:54px;color:var(--barn)}
+.tile.done{opacity:.25;transform:scale(.85)}
+.tile.wob{animation:wob .4s}
+@keyframes wob{25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
+.basket{width:100%;display:flex;justify-content:center;align-items:flex-end;min-height:110px}
+.basket .b{width:min(70vw,320px);min-height:96px;border-radius:0 0 40px 40px;background:#c98a4b;border-top:10px solid #a96c34;display:flex;flex-wrap:wrap;gap:4px;padding:8px;justify-content:center;align-content:flex-start}
+.basket .b svg{width:40px;height:40px}
+.bigtext{width:100%;text-align:center;font-weight:700;font-size:min(22vw,110px);color:var(--barn);line-height:1}
+.sum{width:100%;display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;font-weight:700;font-size:44px;color:var(--ink)}
+.sum svg{width:34px;height:34px}.sum .g{display:flex;flex-wrap:wrap;max-width:40%;justify-content:center}
+.party{position:fixed;inset:0;z-index:20;display:none;place-items:center;background:rgba(255,253,246,.92)}
+.party.on{display:grid}
+.party .box{text-align:center}
+.party h2{font-size:40px;margin:10px 0;color:var(--grass2)}
+.party svg{width:160px;height:160px;animation:pop .6s ease-out}
+@keyframes pop{0%{transform:scale(.2)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+.fl{transform-box:fill-box;transform-origin:50% 100%}
+.newf{animation:grow 1.6s cubic-bezier(.3,1.6,.5,1) .3s both}
+@keyframes grow{0%{transform:scale(0)}100%{transform:scale(1)}}
+.plot{position:relative;width:min(74vw,320px,36vh);aspect-ratio:1;border-radius:28px;background:linear-gradient(#d8f1fc,#eef9e4);border:4px solid #efe7d3;overflow:hidden}
+.plot>svg{position:absolute;inset:0;width:100%;height:100%}
+.tools{width:100%;display:flex;justify-content:center;min-height:10px}
+.tools .tile.big{width:min(26vw,110px)}
+.tile.hint{animation:hint 1.4s ease-in-out infinite}
+@keyframes hint{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+.tile.tip svg{animation:tip .9s ease-in-out}
+@keyframes tip{40%,80%{transform:rotate(-35deg)}}
+.tile.spin svg{animation:spin .9s ease-in-out}
+@keyframes spin{to{transform:rotate(180deg) scale(1.15)}}
+.drop{position:absolute;top:-10%;width:10px;height:16px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:#4aa8ff;animation:fall .9s ease-in both}
+@keyframes fall{to{top:80%;opacity:.2}}
+.ray{position:absolute;top:-5%;width:12px;height:70%;background:linear-gradient(#ffe14dcc,#ffe14d00);border-radius:8px;transform-origin:top;animation:shine 1.2s ease-out both}
+@keyframes shine{0%{opacity:0}40%{opacity:1}100%{opacity:0}}
+.growup{transform-box:fill-box;transform-origin:50% 100%;animation:growup 1s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes growup{from{transform:scaleY(.3) scaleX(.6)}to{transform:none}}
+.sink{animation:sink 1s ease-in both}@keyframes sink{to{transform:translateY(46px) scale(.6);opacity:0}}
+.bob{animation:bob 1.6s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-6px)}}
+.fruit{position:absolute;width:24%;aspect-ratio:1;transform:translate(-50%,-50%);border:0;background:none;padding:0;animation:popin .5s cubic-bezier(.3,1.6,.5,1) both}
+.fruit svg{width:100%;height:100%;filter:drop-shadow(0 2px 0 rgba(0,0,0,.15))}
+.fruit.under svg{transform:rotate(180deg)}
+.fruit.picked{animation:pickup .5s ease-in forwards}
+@keyframes popin{from{transform:translate(-50%,-50%) scale(0)}}
+@keyframes pickup{to{transform:translate(-50%,160%) scale(.4);opacity:0}}
+.countpop{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);font-weight:700;font-size:min(30vw,130px);color:var(--barn);text-shadow:0 4px 0 #fff,0 0 12px #fff;animation:cpop .9s ease-out forwards;pointer-events:none}
+@keyframes cpop{0%{transform:translate(-50%,-50%) scale(.3);opacity:0}25%{transform:translate(-50%,-50%) scale(1.1);opacity:1}100%{transform:translate(-50%,-80%) scale(1);opacity:0}}
+.tile.stage svg{width:90%;height:90%}
+.basket .b.ord svg{width:56px;height:56px}
+.seq{width:100%;display:flex;justify-content:center;gap:6px}
+.seq .mini,.seq .slot{width:min(21vw,96px);aspect-ratio:1;border-radius:16px;background:#fff;border:3px solid #efe7d3;display:grid;place-items:center}
+.seq .mini svg{width:92%;height:92%}
+.seq .slot{border:3px dashed var(--barn);font-weight:700;font-size:40px;color:var(--barn)}
+.tile .eggn{position:absolute;inset:0;display:grid;place-items:center;font-weight:700;font-size:min(14vw,60px);color:var(--barn);text-shadow:0 3px 0 #fff,0 0 8px #fff;animation:popin2 .35s cubic-bezier(.3,1.6,.5,1)}
+@keyframes popin2{from{transform:scale(0)}}
+.tile.counted{position:relative;border-color:#ffc93c!important;background:#fff8dc}
+.tile.counted svg{opacity:.55}
+.counter{width:100%;text-align:center;font-weight:700;font-size:48px;color:var(--barn);min-height:58px}
+.tile{position:relative}
+.tag{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);background:var(--barn);color:#fff;font:700 18px Fredoka,sans-serif;padding:3px 12px;border-radius:999px;white-space:nowrap;box-shadow:0 3px 0 rgba(0,0,0,.15);animation:popin2 .3s cubic-bezier(.3,1.6,.5,1);z-index:2}
+.tag.ok{background:var(--grass2)}
+.caption{width:100%;text-align:center;font-weight:700;font-size:20px;color:var(--ink);min-height:26px;padding:0 8px}
+.caption.show{animation:popin2 .3s cubic-bezier(.3,1.6,.5,1)}
+.mode-note{position:absolute;left:0;right:0;top:6px;text-align:center;font-size:14px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="top">
+    <div class="title" id="farmName">Toddler Farm</div>
+    <button class="pill" id="modeBtn" aria-label="Hold to switch farm"><div class="fill" id="modeFill"></div><span id="modeTxt">Hold: Big Kid Farm</span></button>
+  </div>
+  <div id="scene"></div>
+</div>
+<div id="game">
+  <div class="gtop">
+    <button class="home" id="homeBtn" aria-label="Back to farm"><svg width="32" height="32" viewBox="0 0 32 32"><path d="M4 16 16 5l12 11v12H20v-8h-8v8H4z" fill="#d9473b"/></svg></button>
+    <div class="prompt" id="prompt"></div>
+    <button class="say" id="sayBtn" aria-label="Hear it again"><svg width="30" height="30" viewBox="0 0 30 30"><path d="M4 11h6l7-6v20l-7-6H4z" fill="#2d2a26"/><path d="M21 9c3 3 3 9 0 12M24 6c5 5 5 13 0 18" stroke="#2d2a26" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg></button>
+  </div>
+  <div class="stars" id="stars"></div>
+  <div id="play"></div>
+</div>
+<div class="party" id="party"><div class="box"><div id="partyPic"></div><h2 id="partyTxt">Great job!</h2></div></div>
+
+<script>
+{
+// ---------- sprites ----------
+const S = {
+  tomato:'<circle cx="50" cy="56" r="34" fill="#e8412f"/><circle cx="38" cy="46" r="8" fill="#fff" opacity=".35"/><path d="M50 24l-8-8 8 4 8-4z M36 26q14 8 28 0q-6 8-14 8t-14-8" fill="#3d9a3a"/>',
+  apple:'<path d="M50 32c-14-10-36-4-36 22 0 20 16 36 26 36 4 0 7-2 10-2s6 2 10 2c10 0 26-16 26-36 0-26-22-32-36-22z" fill="#d7261e"/><path d="M50 32q2-14 10-20" stroke="#6b4423" stroke-width="5" fill="none"/><path d="M56 22q14-10 22 2q-12 8-22-2" fill="#4caf50"/><circle cx="34" cy="50" r="7" fill="#fff" opacity=".35"/>',
+  carrot:'<path d="M30 30 L72 30 L52 94 Z" fill="#f28b20"/><path d="M40 44h14M44 58h10M46 72h8" stroke="#c96a10" stroke-width="3"/><path d="M50 30q-14-20-4-26q4 14 4 26q4-18 14-22q-4 14-14 22" fill="#3d9a3a"/>',
+  pepper:'<path d="M30 40q20-12 40 0q6 30-12 52q-6 4-12 0q-22-22-16-52z" fill="#3fae3c"/><path d="M50 36q0-12 8-16" stroke="#2b7a2a" stroke-width="5" fill="none"/>',
+  redpepper:'<path d="M30 40q20-12 40 0q6 30-12 52q-6 4-12 0q-22-22-16-52z" fill="#e53a2c"/><path d="M50 36q0-12 8-16" stroke="#2b7a2a" stroke-width="5" fill="none"/>',
+  corn:'<ellipse cx="50" cy="50" rx="18" ry="38" fill="#ffd23f"/><path d="M40 30h20M38 42h24M38 54h24M40 66h20" stroke="#e6b422" stroke-width="3"/><path d="M32 88q-10-40 18-50q-12 30-2 52zM68 88q10-40-18-50q12 30 2 52z" fill="#5bb547"/>',
+  blueberry:'<circle cx="36" cy="58" r="18" fill="#3b4fc4"/><circle cx="62" cy="54" r="18" fill="#2f3fa8"/><circle cx="50" cy="34" r="16" fill="#4a5fd6"/><path d="M46 30l4-4 4 4" stroke="#1d2780" stroke-width="3" fill="none"/>',
+  eggplant:'<path d="M54 28c18 6 26 30 16 50s-36 18-42 2 4-30 14-40c4-6 6-14 12-12z" fill="#6b3fa0"/><path d="M50 30q6-10 16-8q-4 10-16 8" fill="#3d9a3a"/>',
+  lemon:'<ellipse cx="50" cy="54" rx="34" ry="26" fill="#ffe14d"/><circle cx="16" cy="54" r="5" fill="#ffe14d"/><circle cx="84" cy="54" r="5" fill="#ffe14d"/>',
+  egg:'<ellipse cx="50" cy="54" rx="28" ry="36" fill="#fff4dc" stroke="#e6d3a8" stroke-width="3"/><ellipse cx="40" cy="40" rx="7" ry="10" fill="#fff"/>',
+  seed:'<ellipse cx="50" cy="58" rx="16" ry="22" fill="#8a5a2b" transform="rotate(-20 50 58)"/><ellipse cx="44" cy="50" rx="5" ry="8" fill="#b07a44" transform="rotate(-20 44 50)"/>',
+  sprout:'<rect x="10" y="74" width="80" height="18" rx="9" fill="#8a5a2b"/><path d="M50 76V46" stroke="#3d9a3a" stroke-width="6"/><path d="M50 52q-22-2-26-22q22 0 26 22M50 46q20-4 24-22q-22 2-24 22" fill="#5bb547"/>',
+  flower:'<rect x="10" y="78" width="80" height="14" rx="7" fill="#8a5a2b"/><path d="M50 80V44" stroke="#3d9a3a" stroke-width="6"/><g fill="#ffe14d"><circle cx="50" cy="22" r="10"/><circle cx="64" cy="32" r="10"/><circle cx="58" cy="46" r="10"/><circle cx="42" cy="46" r="10"/><circle cx="36" cy="32" r="10"/></g><circle cx="50" cy="35" r="8" fill="#f28b20"/><path d="M50 62q-16 0-20-12q16 0 20 12" fill="#5bb547"/>',
+  plant:'<rect x="10" y="78" width="80" height="14" rx="7" fill="#8a5a2b"/><path d="M50 80V30" stroke="#3d9a3a" stroke-width="6"/><path d="M50 60q-22 0-26-16q20 0 26 16M50 46q20-2 24-18q-20 2-24 18" fill="#5bb547"/><circle cx="34" cy="62" r="11" fill="#e8412f"/><circle cx="66" cy="48" r="11" fill="#e8412f"/><circle cx="54" cy="24" r="9" fill="#e8412f"/>',
+  hen:'<ellipse cx="48" cy="60" rx="32" ry="26" fill="#fff" stroke="#4a4440" stroke-width="3"/><circle cx="72" cy="38" r="14" fill="#fff" stroke="#4a4440" stroke-width="3"/><path d="M66 24q4-10 8 0q4-8 8 2" fill="#e53a2c"/><path d="M84 38l10 4-10 4z" fill="#ffb020"/><circle cx="74" cy="35" r="3" fill="#2d2a26"/><path d="M76 50q4 6 0 10q-4-4 0-10" fill="#e53a2c"/><path d="M18 52q-10-14 6-12" fill="#f3efe6"/><path d="M40 84v10M56 84v10" stroke="#ffb020" stroke-width="4"/>',
+  cow:'<g transform="translate(-4 0)"><g stroke="#4a4440" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M17 46q-9 8-6 24" fill="none"/><circle cx="11" cy="72" r="4" fill="#4a4440"/><rect x="20" y="64" width="9" height="26" rx="3" fill="#fff"/><rect x="33" y="64" width="9" height="26" rx="3" fill="#fff"/><rect x="52" y="64" width="9" height="26" rx="3" fill="#fff"/><rect x="64" y="64" width="9" height="26" rx="3" fill="#fff"/><path d="M20 84h9M33 84h9M52 84h9M64 84h9" stroke-width="6" stroke-linecap="butt"/><ellipse cx="47" cy="74" rx="7" ry="4" fill="#f7b6c2"/><rect x="14" y="38" width="62" height="36" rx="16" fill="#fff"/><path d="M24 41q12-3 14 7t-12 9q-6-6-2-16zM50 57q11-4 14 4t-11 9q-7-5-3-13z" fill="#4a4440" stroke="none"/><path d="M68 28q-6-8 0-12M88 28q6-8 0-12" fill="none" stroke="#c8a46e" stroke-width="5"/><ellipse cx="64" cy="34" rx="7" ry="4" fill="#fff" transform="rotate(-20 64 34)"/><ellipse cx="92" cy="34" rx="7" ry="4" fill="#fff" transform="rotate(20 92 34)"/><ellipse cx="78" cy="40" rx="14" ry="15" fill="#fff"/><ellipse cx="78" cy="53" rx="13" ry="9" fill="#f7b6c2"/></g><ellipse cx="73" cy="53" rx="1.8" ry="2.6" fill="#4a4440"/><ellipse cx="83" cy="53" rx="1.8" ry="2.6" fill="#4a4440"/><circle cx="72" cy="38" r="3.2" fill="#2d2a26"/><circle cx="84" cy="38" r="3.2" fill="#2d2a26"/><circle cx="73" cy="37" r="1" fill="#fff"/><circle cx="85" cy="37" r="1" fill="#fff"/></g>',
+  pig:'<g stroke="#4a4440" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><rect x="26" y="72" width="8" height="20" rx="3" fill="#f7a8b8"/><rect x="40" y="72" width="8" height="20" rx="3" fill="#f7a8b8"/><rect x="54" y="72" width="8" height="20" rx="3" fill="#f7a8b8"/><rect x="64" y="72" width="8" height="20" rx="3" fill="#f7a8b8"/><path d="M13 52q-8-2-6-8q4-2 4 4" fill="none"/><ellipse cx="44" cy="58" rx="32" ry="24" fill="#f7a8b8"/><path d="M62 36l2-12 10 8z" fill="#ef8aa0"/><circle cx="74" cy="48" r="16" fill="#f7a8b8"/><path d="M78 36l6-11 6 12z" fill="#ef8aa0"/><ellipse cx="86" cy="52" rx="8" ry="6" fill="#ef8aa0"/></g><circle cx="84" cy="52" r="1.6" fill="#4a4440"/><circle cx="88.5" cy="52" r="1.6" fill="#4a4440"/><circle cx="72" cy="44" r="3.2" fill="#2d2a26"/><circle cx="73" cy="43" r="1" fill="#fff"/><circle cx="68" cy="54" r="3" fill="#ff7f9a" opacity=".5"/>',
+  sheep:'<g transform="translate(-4 0)"><g fill="#4a4440"><rect x="28" y="66" width="7" height="25" rx="3"/><rect x="41" y="68" width="7" height="23" rx="3"/><rect x="54" y="68" width="7" height="23" rx="3"/><rect x="64" y="66" width="7" height="25" rx="3"/></g><g fill="#fff" stroke="#8f877c" stroke-width="2.5"><circle cx="22" cy="56" r="12"/><circle cx="34" cy="44" r="14"/><circle cx="50" cy="40" r="14"/><circle cx="64" cy="46" r="13"/><circle cx="70" cy="60" r="12"/><circle cx="56" cy="70" r="13"/><circle cx="38" cy="70" r="13"/><circle cx="24" cy="66" r="11"/></g><ellipse cx="46" cy="56" rx="25" ry="16" fill="#fff"/><g fill="#6b625a" stroke="#4a4440" stroke-width="2.5"><ellipse cx="68" cy="44" rx="8" ry="4" transform="rotate(-25 68 44)"/><ellipse cx="93" cy="44" rx="8" ry="4" transform="rotate(25 93 44)"/><ellipse cx="80" cy="50" rx="12" ry="15"/></g><g fill="#fff" stroke="#8f877c" stroke-width="2"><circle cx="74" cy="36" r="5"/><circle cx="86" cy="36" r="5"/><circle cx="80" cy="33" r="5.5"/></g><circle cx="75" cy="48" r="3.6" fill="#fff"/><circle cx="85" cy="48" r="3.6" fill="#fff"/><circle cx="75.6" cy="48.6" r="1.9" fill="#2d2a26"/><circle cx="85.6" cy="48.6" r="1.9" fill="#2d2a26"/><path d="M76 58q4 3 8 0" stroke="#d8cfc4" stroke-width="2" fill="none" stroke-linecap="round"/></g>',
+  duck:'<g stroke="#4a4440" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M38 82l-6 9h12zM54 82l-6 9h12z" fill="#f28b20"/><path d="M16 60l-8-12 16 4z" fill="#ffd23f"/><ellipse cx="44" cy="64" rx="32" ry="20" fill="#ffd23f"/><path d="M28 62q14-14 30 0q-14 12-30 0z" fill="#f5c22e"/><circle cx="70" cy="40" r="15" fill="#ffd23f"/><path d="M82 39l14 4-14 7z" fill="#f28b20"/></g><circle cx="73" cy="36" r="3.2" fill="#2d2a26"/><circle cx="74" cy="35" r="1" fill="#fff"/>',
+  dog:'<path d="M18 58q-12-8-6-20" fill="none" stroke="#4a4440" stroke-width="10" stroke-linecap="round"/><path d="M18 58q-12-8-6-20" fill="none" stroke="#c8894b" stroke-width="5" stroke-linecap="round"/><g stroke="#4a4440" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><rect x="24" y="70" width="8" height="22" rx="3" fill="#c8894b"/><rect x="38" y="70" width="8" height="22" rx="3" fill="#c8894b"/><rect x="52" y="70" width="8" height="22" rx="3" fill="#c8894b"/><rect x="62" y="70" width="8" height="22" rx="3" fill="#c8894b"/><ellipse cx="42" cy="62" rx="28" ry="18" fill="#c8894b"/><circle cx="70" cy="42" r="16" fill="#c8894b"/><ellipse cx="80" cy="49" rx="10" ry="7" fill="#e7bd8a"/><ellipse cx="59" cy="42" rx="6" ry="13" fill="#8a5a2b" transform="rotate(20 59 42)"/><path d="M54 56q8 6 18 2" fill="none" stroke="#e53a2c" stroke-width="4"/></g><ellipse cx="88" cy="46" rx="4" ry="3" fill="#2d2a26"/><circle cx="72" cy="37" r="3.2" fill="#2d2a26"/><circle cx="73" cy="36" r="1" fill="#fff"/>',
+  can:'<path d="M70 46l22-14" stroke="#3a7bd5" stroke-width="8" stroke-linecap="round"/><circle cx="93" cy="31" r="6" fill="#3a7bd5"/><rect x="18" y="40" width="56" height="46" rx="10" fill="#4aa8ff" stroke="#2d5fa8" stroke-width="3"/><path d="M28 40q18-24 36 0" stroke="#2d5fa8" stroke-width="6" fill="none"/><path d="M26 60h40" stroke="#fff" stroke-width="4" opacity=".5" stroke-linecap="round"/>',
+  strawberry:'<path d="M50 30c20 0 32 10 30 26-2 20-20 36-30 36S22 76 20 56c-2-16 10-26 30-26z" fill="#e8322f" stroke="#b02220" stroke-width="2"/><g fill="#ffe14d"><ellipse cx="38" cy="48" rx="1.8" ry="2.6"/><ellipse cx="56" cy="46" rx="1.8" ry="2.6"/><ellipse cx="46" cy="60" rx="1.8" ry="2.6"/><ellipse cx="64" cy="60" rx="1.8" ry="2.6"/><ellipse cx="36" cy="66" rx="1.8" ry="2.6"/><ellipse cx="54" cy="74" rx="1.8" ry="2.6"/><ellipse cx="44" cy="80" rx="1.8" ry="2.6"/></g><path d="M30 32q20-14 40 0q-10 6-20 0q-10 6-20 0z" fill="#3d9a3a"/><path d="M50 26v-12" stroke="#3d9a3a" stroke-width="4" stroke-linecap="round"/>',
+  pumpkin:'<ellipse cx="32" cy="60" rx="20" ry="28" fill="#f28b20" stroke="#c96a10" stroke-width="2.5"/><ellipse cx="68" cy="60" rx="20" ry="28" fill="#f28b20" stroke="#c96a10" stroke-width="2.5"/><ellipse cx="50" cy="60" rx="20" ry="30" fill="#ff9a2e" stroke="#c96a10" stroke-width="2.5"/><path d="M50 32q0-14 8-18" stroke="#6b4423" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M56 26q14-8 20 2q-12 6-20-2" fill="#3d9a3a"/>',
+  sun:'<circle cx="50" cy="50" r="22" fill="#ffc93c"/><g stroke="#ffc93c" stroke-width="6" stroke-linecap="round"><path d="M50 8v12M50 80v12M8 50h12M80 50h12M20 20l8 8M72 72l8 8M80 20l-8 8M28 72l-8 8"/></g>',
+};
+const sv = (k, extra='') => `<svg viewBox="0 0 100 100" ${extra}>${S[k]}</svg>`;
+
+// ---------- audio and voice ----------
+let ac = null;
+function tone(f, d=.15, type='sine', when=0, vol=.18){
+  try{
+    ac = ac || new (window.AudioContext||window.webkitAudioContext)();
+    const o=ac.createOscillator(), g=ac.createGain(), t=ac.currentTime+when;
+    o.type=type; o.frequency.setValueAtTime(f,t);
+    g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.001,t+d);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t+d);
+  }catch(e){}
+}
+const yay = () => { [523,659,784,1047].forEach((f,i)=>tone(f,.25,'triangle',i*.09)); };
+const pop = () => tone(700,.08,'triangle');
+const soft = () => tone(260,.2,'sine',0,.12);
+let voice = null;
+function pickVoice(){
+  try{
+    const bad = /compact|espeak|novelty|zarvox|bad news|bells|whisper|trinoids|albert|bubbles|boing|cellos|fred|jester|organ|superstar|wobble|junior|ralph|kathy|princess|deranged|hysterical|bahh|grandpa|grandma|rocko|shelley|eddy|flo|reed|sandy/i;
+    const good = /samantha|ava|allison|susan|zoe|karen|serena|moira|tessa|aria|jenny|libby|sonia|emma|ana|michelle|nicky/i;
+    const score = v => (/natural|neural|online/i.test(v.name)?60:0) + (/enhanced|premium/i.test(v.name)?50:0) + (/google/i.test(v.name)?30:0)
+      + (good.test(v.name)?20:0) + (/en[-_]US/i.test(v.lang)?5:0) + (bad.test(v.name)?-200:0);
+    const vs = speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));
+    voice = vs.sort((a,b)=>score(b)-score(a))[0] || null;
+  }catch(e){}
+}
+try{ pickVoice(); speechSynthesis.addEventListener('voiceschanged', pickVoice); }catch(e){}
+function say(t){
+  try{
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(t);
+    if(voice){ u.voice = voice; u.lang = voice.lang; }
+    u.rate=.92; u.pitch=1.05; speechSynthesis.speak(u);
+  }catch(e){}
+}
+const shuffle = a => { a=[...a]; for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];} return a; };
+const pick = a => a[Math.random()*a.length|0];
+const words = ['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen','twenty'];
+
+// ---------- state ----------
+let big = false, flowers = 0;
+try{ big = localStorage.getItem('lmf-big')==='1'; flowers = +localStorage.getItem('lmf-flowers')||0; }catch(e){}
+const save = () => { try{ localStorage.setItem('lmf-big',big?'1':'0'); localStorage.setItem('lmf-flowers',flowers); }catch(e){} };
+
+// ---------- farm scene ----------
+const scene = document.getElementById('scene');
+const SPOTS = [
+  {id:'garden', name:'Garden', x:24, y:57},
+  {id:'coop',   name:'Coop',   x:76, y:56},
+  {id:'barn',   name:'Barn',   x:28, y:33},
+  {id:'shed',   name:'Shed',   x:74, y:32},
+  {id:'market', name:'Market', x:50, y:79},
+];
+// open grass spots where flowers can grow (kept clear of buildings and inside the phone crop)
+const FLOWER_SLOTS = [[50,60],[12,133],[86,126],[50,74],[24,134],[76,134],[14,147],[86,142],[48,88],[26,148],[74,148],[18,156],[82,156],[36,157],[64,157]];
+let justGrew = false;
+function drawFarm(){
+  const W=100, H=160;
+  const fl = FLOWER_SLOTS.slice(0,Math.min(flowers,FLOWER_SLOTS.length)).map(([x,y],i)=>{
+    const c = ['#ff6fa3','#ffe14d','#b48cff','#ff8a3d','#ff5d5d'][i%5];
+    const isNew = justGrew && i===(flowers-1)%FLOWER_SLOTS.length;
+    const petals = [0,72,144,216,288].map(a=>`<circle cx="${(2.1*Math.sin(a*Math.PI/180)).toFixed(2)}" cy="${(-8-2.1*Math.cos(a*Math.PI/180)).toFixed(2)}" r="1.9" fill="${c}"/>`).join('');
+    return `<g transform="translate(${x} ${y})"><g class="fl${isNew?' newf':''}"><path d="M0 0V-8" stroke="#3d9a3a" stroke-width="1"/><path d="M0 -3q-3-0.5-3.5-3q3 0 3.5 3" fill="#5bb547"/>${petals}<circle cy="-8" r="1.3" fill="#fff3b0"/></g></g>`;
+  }).join('');
+  scene.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="${scene.clientWidth/Math.max(1,scene.clientHeight) > .72 ? 'xMidYMid meet' : 'xMidYMid slice'}">
+    <defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd3f4"/><stop offset="1" stop-color="#c9ecfb"/></linearGradient></defs>
+    <rect width="100" height="160" fill="url(#sk)"/>
+    <circle cx="84" cy="14" r="8" fill="#ffc93c"/><circle cx="84" cy="14" r="11" fill="#ffc93c" opacity=".25"/>
+    <g fill="#fff" opacity=".9"><ellipse cx="22" cy="16" rx="12" ry="4"/><ellipse cx="28" cy="13" rx="7" ry="4"/><ellipse cx="58" cy="24" rx="9" ry="3"/></g>
+    <path d="M0 48 Q25 38 50 46 T100 42 V160 H0z" fill="${big?'#6cbb4e':'#7cc95a'}"/>
+    <path d="M0 70 Q30 62 60 70 T100 66 V160 H0z" fill="${big?'#5aae43':'#6cc04f'}"/>
+    ${fl}
+    ${spotArt()}
+  </svg><div class="mode-note">${big?'Big Kid Farm: counting, letters, adding and ordering':'Tap a place on the farm to play'}</div>`;
+  scene.querySelectorAll('.spot').forEach(g=>{
+    const go = () => { if(game.classList.contains('on')) return; pop(); openGame(g.dataset.id); };
+    g.addEventListener('pointerdown',()=>g.classList.add('down'));
+    ['pointerup','pointerleave','pointercancel'].forEach(ev=>g.addEventListener(ev,()=>g.classList.remove('down')));
+    g.addEventListener('click',go);
+    g.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); go(); } });
+  });
+}
+function spotArt(){
+  const art = {
+    barn: `<path d="M-14 0 L0 -14 L14 0 V16 H-14Z" fill="#d9473b"/><path d="M-14 0 L0 -14 L14 0" stroke="#fff" stroke-width="1.6" fill="none"/><rect x="-6" y="4" width="12" height="12" fill="#fff"/><path d="M-6 4l12 12M6 4l-12 12" stroke="#d9473b" stroke-width="1.4"/>`,
+    shed: `<path d="M-11 2 L0 -8 L11 2 V14 H-11Z" fill="#c98a4b"/><path d="M-12 2 L0 -9 L12 2" stroke="#8a5a2b" stroke-width="2" fill="none"/><rect x="-4" y="5" width="8" height="9" fill="#8a5a2b"/>`,
+    coop: `<rect x="-11" y="-2" width="22" height="13" rx="2" fill="#ffd23f"/><path d="M-13 -2 L0 -11 L13 -2Z" fill="#d9473b"/><circle cx="0" cy="5" r="3" fill="#6b4423"/><g transform="translate(-24 2) scale(.11)">${S.hen}</g>`,
+    garden: `<rect x="-14" y="-6" width="28" height="18" rx="3" fill="#8a5a2b"/><g fill="#5bb547">${[-9,-3,3,9].map(x=>`<path d="M${x} 6 q-3 -6 0 -10 q3 4 0 10"/>`).join('')}</g><g fill="#e8412f">${[-9,3].map(x=>`<circle cx="${x+1}" cy="0" r="1.8"/>`).join('')}</g>`,
+    market: `<rect x="-16" y="-2" width="32" height="12" fill="#fffdf6"/><path d="M-18 -2 h36 l-3 -8 h-30z" fill="#ff6f61"/><path d="M-12 -10 l-2 8M-4 -10 v8M4 -10 v8M12 -10 l2 8" stroke="#fff" stroke-width="1.6"/><g transform="translate(-12 0) scale(.08)">${S.apple}</g><g transform="translate(-2 0) scale(.08)">${S.carrot}</g><g transform="translate(6 0) scale(.08)">${S.tomato}</g>`
+  };
+  return SPOTS.map(s=>`<g class="spot" data-id="${s.id}" transform="translate(${s.x} ${s.y*1.6})" role="button" tabindex="0" aria-label="${s.name}"><g class="press">
+    <ellipse cx="0" cy="16" rx="17" ry="3" fill="#000" opacity=".12"/>
+    <rect x="-19" y="-18" width="38" height="40" fill="transparent"/>
+    ${art[s.id]}
+    <text class="lbl" y="25" style="font-size:5.5px;stroke-width:1.2px">${s.name}</text></g></g>`).join('');
+}
+
+// ---------- mode switch (hold so toddlers don't flip it) ----------
+const modeBtn = document.getElementById('modeBtn'), modeFill = document.getElementById('modeFill');
+let holdT = null, holdStart = 0, raf = 0;
+function setModeUI(){
+  document.getElementById('farmName').textContent = big ? 'Big Kid Farm' : 'Toddler Farm';
+  document.getElementById('modeTxt').textContent = big ? 'Hold: Toddler Farm' : 'Hold: Big Kid Farm';
+  drawFarm();
+}
+function holdTick(){
+  const p = Math.min(1,(performance.now()-holdStart)/1500);
+  modeFill.style.transform = `scaleX(${p})`;
+  if(p>=1){ endHold(); big=!big; save(); setModeUI(); yay(); say(big?'Big Kid Farm!':'Toddler Farm!'); return; }
+  raf = requestAnimationFrame(holdTick);
+}
+function startHold(e){ e.preventDefault(); holdStart=performance.now(); raf=requestAnimationFrame(holdTick); }
+function endHold(){ cancelAnimationFrame(raf); modeFill.style.transform='scaleX(0)'; }
+modeBtn.addEventListener('pointerdown',startHold);
+['pointerup','pointerleave','pointercancel'].forEach(ev=>modeBtn.addEventListener(ev,endHold));
+
+// ---------- game shell ----------
+const game = document.getElementById('game'), play = document.getElementById('play'), promptEl = document.getElementById('prompt'), starsEl = document.getElementById('stars');
+let round = 0, ROUNDS = 3, current = null, lastPrompt = '';
+function setPrompt(t, spoken){ promptEl.textContent = t; lastPrompt = spoken || t; say(lastPrompt); }
+function drawStars(){ starsEl.innerHTML = Array.from({length:ROUNDS},(_,i)=>`<div class="star ${i<round?'got':''}"></div>`).join(''); }
+document.getElementById('sayBtn').onclick = () => say(lastPrompt);
+document.getElementById('homeBtn').onclick = () => { GAME_ID++; game.classList.remove('on'); try{speechSynthesis.cancel();}catch(e){} drawFarm(); };
+let GAME_ID = 0;
+const later = (fn, ms) => { const g = GAME_ID; return setTimeout(()=>{ if(g===GAME_ID) fn(); }, ms); };
+function openGame(id){ GAME_ID++; current = GAMES[id]; round = 0; game.classList.add('on'); drawStars(); current(); }
+function wrong(el, hint){ soft(); if(el){ el.classList.remove('wob'); void el.offsetWidth; el.classList.add('wob'); } if(hint) say(hint); }
+function roundDone(){
+  round++; drawStars(); yay();
+  if(round>=ROUNDS){
+    flowers++; save();
+    setTimeout(()=>{
+      const party = document.getElementById('party');
+      document.getElementById('partyPic').innerHTML = sv(pick(['flower','sun','plant']));
+      document.getElementById('partyTxt').textContent = 'Great job! A new flower grew on your farm!';
+      say('Great job! A new flower grew on your farm!');
+      party.classList.add('on');
+      setTimeout(()=>{ party.classList.remove('on'); game.classList.remove('on'); justGrew=true; drawFarm(); justGrew=false; say('Look! Your new flower is growing on the farm!'); }, 2600);
+    }, 500);
+  } else later(current, 900);
+}
+const tile = (html, cls='') => { const d=document.createElement('button'); d.className='tile '+cls; d.innerHTML=html; d.style.border='4px solid #efe7d3'; return d; };
+
+const nameTag = (t, name, ok) => { if(t.querySelector('.tag')) return; t.insertAdjacentHTML('beforeend',`<span class="tag${ok?' ok':''}">${name}</span>`); };
+const NAMES = {redpepper:'red pepper', pepper:'green pepper'};
+const nm = k => NAMES[k] || k;
+// ---------- garden helpers ----------
+const GARDEN_LAST = {k:''};
+function plantArt(stage, crop, anim, small){
+  const soil = `<ellipse cx="100" cy="176" rx="86" ry="20" fill="#6e4520"/><ellipse cx="100" cy="170" rx="80" ry="16" fill="#8a5a2b"/>${[60,90,128,150].map((x,i)=>`<circle cx="${x}" cy="${168+i%2*5}" r="2.5" fill="#6e4520"/>`).join('')}`;
+  const leaf = (x,y,r,s=1) => `<path d="M${x} ${y}q${-26*s} ${-4} ${-30*s} ${-24}q${24*s} ${0} ${30*s} ${24}" fill="#5bb547" stroke="#3d8a33" stroke-width="2" transform="rotate(${r} ${x} ${y})"/>`;
+  let plant = '';
+  if(stage===0){
+    plant = anim==='plant' ? `<g class="sink">${sv('seed','x="82" y="110" width="36" height="36"')}</g><path d="M86 168q14-8 28 0" stroke="#6e4520" stroke-width="4" fill="none" class="pat"/>`
+      : `<g class="bob">${sv('seed','x="78" y="120" width="44" height="44"')}</g>`;
+  } else if(stage===1){
+    plant = `<path d="M100 170V138" stroke="#3d9a3a" stroke-width="6" stroke-linecap="round"/>${leaf(100,146,10)}${leaf(100,142,-10,-1)}`;
+  } else {
+    const h = stage===2 ? 92 : 70;
+    plant = `<path d="M100 170V${h}" stroke="#3d9a3a" stroke-width="7" stroke-linecap="round"/>${leaf(100,150,8)}${leaf(100,136,-8,-1)}${leaf(100,118,12)}${leaf(100,104,-12,-1)}`
+      + (stage>=3 ? '' : '');
+    if(crop.under && stage>=3) plant = `<g>${[78,100,122].map(x=>`<path d="M${x} 168q-10-30 0-50q10 20 0 50" fill="#5bb547" stroke="#3d8a33" stroke-width="2"/>`).join('')}</g>`;
+    if(crop.ground && stage>=3) plant = `<path d="M30 166q40-30 70-10t70 0" stroke="#3d9a3a" stroke-width="6" fill="none"/>${leaf(60,154,30)}${leaf(140,154,-30,-1)}${leaf(100,150,0)}`;
+    if(stage===3){
+      const pts = crop.ground||crop.under ? [[70,140],[100,128],[130,140]] : [[72,104],[128,96],[80,72],[120,68],[100,58]];
+      plant += pts.map(([x,y])=>`<g transform="translate(${x} ${y})">${[0,72,144,216,288].map(a=>`<circle cx="${(7*Math.sin(a*Math.PI/180)).toFixed(1)}" cy="${(-7*Math.cos(a*Math.PI/180)).toFixed(1)}" r="6" fill="${crop.bloom}" stroke="#d8c890" stroke-width="1"/>`).join('')}<circle r="4" fill="#ffc93c"/></g>`).join('');
+    }
+    if(stage===4 && small){
+      const pts = crop.under ? [[70,150],[100,154],[130,150]] : crop.ground ? [[60,150],[110,148],[150,150]] : [[70,104],[124,96],[96,70]];
+      plant += pts.map(([x,y])=>sv(crop.k,`x="${x-18}" y="${y-18}" width="36" height="36"`)).join('');
+    }
+  }
+  const g = anim==='grow' ? `<g class="growup">${plant}</g>` : plant;
+  return crop.under && stage>=3 ? g + soil : soil + g;
+}
+function rain(plot, kind){
+  for(let i=0;i<(kind==='drop'?12:8);i++){
+    const d=document.createElement('div'); d.className=kind; d.style.left=(20+Math.random()*60)+'%'; d.style.animationDelay=(Math.random()*.5)+'s';
+    if(kind==='ray') d.style.transform=`rotate(${-30+Math.random()*60}deg)`;
+    plot.append(d); setTimeout(()=>d.remove(),1600);
+  }
+}
+function bump(box, n){
+  const b=document.createElement('div'); b.className='countpop'; b.textContent=n; box.append(b); setTimeout(()=>b.remove(),900);
+}
+
+// ---------- mini-games ----------
+const GAMES = {
+  // GARDEN: toddler plant, water, sun, pick (a different crop each round); big kid life cycle order or what's missing
+  garden(){
+    play.innerHTML='';
+    const CROPS = [
+      {k:'tomato', about:'Red, round and juicy.', one:'tomato', many:'tomatoes', bloom:'#ffe14d'},
+      {k:'carrot', about:'Orange and crunchy. It grows under the ground!', one:'carrot', many:'carrots', bloom:'#fff', under:true},
+      {k:'strawberry', about:'Sweet and red, with tiny seeds on the outside.', one:'strawberry', many:'strawberries', bloom:'#fff'},
+      {k:'pumpkin', about:'Big and orange. It grows on a long vine.', one:'pumpkin', many:'pumpkins', bloom:'#ffb020', ground:true},
+      {k:'blueberry', about:'Small, round and blue.', one:'blueberry', many:'blueberries', bloom:'#fff'},
+      {k:'pepper', about:'Green and crunchy.', one:'pepper', many:'peppers', bloom:'#fff'},
+      {k:'corn', about:'Yellow kernels on a cob.', one:'corn', many:'ears of corn', bloom:'#e6d27a'},
+      {k:'eggplant', about:'Purple and shiny.', one:'eggplant', many:'eggplants', bloom:'#b48cff'},
+    ];
+    let crop; do { crop = pick(CROPS); } while (CROPS.length>1 && crop.k===GARDEN_LAST.k); GARDEN_LAST.k = crop.k;
+    if(!big){
+      const n = 2 + (Math.random()*4|0);
+      const plot = document.createElement('div'); plot.className='plot'; play.append(plot);
+      const tools = document.createElement('div'); tools.className='tools'; play.append(tools);
+      const cap = document.createElement('div'); cap.className='caption'; play.append(cap);
+      let stageNow = 0;
+      const describe = (txt, spoken) => { cap.textContent = txt; cap.classList.remove('show'); void cap.offsetWidth; cap.classList.add('show'); say(spoken||txt); };
+      const STAGE_TXT = ['A seed! A tiny plant is sleeping inside.','A sprout! The plant is just starting to grow.','The plant is getting taller, with new green leaves.','Flowers! The flowers turn into '+crop.many+'.','Look at all the '+crop.many+'!'];
+      plot.onclick = e => { if(e.target.closest('.fruit')) return; describe(STAGE_TXT[stageNow]); };
+      const bask = document.createElement('div'); bask.className='basket'; bask.innerHTML='<div class="b"></div>';
+      const draw = (stage, anim='') => { stageNow = stage; plot.querySelectorAll(':scope > svg').forEach(x=>x.remove()); plot.insertAdjacentHTML('afterbegin', `<svg viewBox="0 0 200 200">${plantArt(stage, crop, anim)}</svg>`); };
+      const tool = (icon, onTap) => { tools.innerHTML=''; const t=tile(sv(icon),'big hint'); t.onclick=()=>{ t.onclick=null; t.classList.remove('hint'); onTap(t); }; tools.append(t); };
+      // the order of water and sunshine changes, so each round feels new
+      const care = shuffle(['water','sun']);
+      const doCare = (i) => {
+        if(i>=care.length) return harvest();
+        if(care[i]==='water'){
+          setPrompt('Water it!', pick(['Now give it a drink! Tap the watering can!','Plants get thirsty! Tap the watering can!']));
+          tool('can', t => { t.classList.add('tip'); tone(520,.12); describe('A watering can! Water helps plants drink.', 'Splash! A watering can. Water helps plants drink.'); rain(plot,'drop'); later(()=>{ draw(i===0?1:2,'grow'); later(()=>doCare(i+1),2600); },900); });
+        } else {
+          setPrompt('Tap the sun!', pick(['Plants love sunshine! Tap the sun!','The sun helps it grow! Tap the sun!']));
+          tool('sun', t => { t.classList.add('spin'); tone(660,.2,'triangle'); describe('The sun! Sunshine helps plants grow.', 'The sun! Warm sunshine helps plants grow big and strong.'); rain(plot,'ray'); later(()=>{ draw(i===0?1:2,'grow'); later(()=>doCare(i+1),2600); },900); });
+        }
+      };
+      const harvest = () => {
+        tools.innerHTML=''; draw(3,'grow'); describe(STAGE_TXT[3]);
+        const plural = n===1?crop.one:crop.many;
+        later(()=>{
+          draw(4,'');
+          setPrompt(`Pick ${n} ${plural}!`, `${crop.many[0].toUpperCase()+crop.many.slice(1)}! Pick ${words[n]} ${plural} and count with me!`);
+          const spots = crop.under ? [[24,72],[40,74],[56,74],[72,72],[48,80]] : crop.ground ? [[22,74],[42,78],[62,78],[80,74],[50,70]] : [[33,40],[66,38],[38,58],[63,58],[50,24]];
+          let c = 0;
+          shuffle(spots).slice(0,n).forEach(([x,y])=>{
+            const f=document.createElement('button'); f.className='fruit'+(crop.under?' under':''); f.style.left=x+'%'; f.style.top=y+'%'; f.innerHTML=sv(crop.k); f.setAttribute('aria-label',crop.one);
+            f.onclick=()=>{ if(f.disabled) return; f.disabled=true; c++; tone(400+c*70,.15,'triangle'); f.classList.add('picked');
+              bask.firstChild.insertAdjacentHTML('beforeend',sv(crop.k)); bump(plot, c);
+              const an = /^[aeiou]/.test(crop.one)?'An':'A'; const nm1 = crop.k==='corn'?'Corn':`${an} ${crop.one}`;
+              if(c===1) describe(`${nm1}! ${crop.about}`, `One! ${nm1}. ${crop.about}`); else { cap.textContent=`${c} ${crop.many}`; say(`${words[c]}!`); }
+              if(c===n) later(()=>{ cap.textContent=`${n} ${plural}!`; say(`${words[n]} ${plural}! Yummy!`); roundDone(); }, n===1?2600:900); };
+            plot.append(f);
+          });
+        }, 2600);
+      };
+      draw(0,'');
+      setPrompt('Plant the seed!', pick(['Let us grow '+crop.many+'! Tap the seed to plant it!','Here is a '+crop.one+' seed. Tap it to plant it in the dirt!']));
+      const seedT = tile(sv('seed'),'big hint'); tools.append(seedT);
+      seedT.onclick=()=>{ seedT.onclick=null; pop(); draw(0,'plant'); tools.innerHTML=''; describe(`A ${crop.one} seed! A tiny plant is sleeping inside.`, `A ${crop.one} seed! A tiny plant is sleeping inside. Pat pat pat, into the dirt it goes.`); later(()=>doCare(0),3200); };
+      play.append(bask);
+    } else {
+      const names = ['seed','sprout','flower',crop.many];
+      const card = s => `<svg viewBox="0 0 200 200">${plantArt([0,2,3,4][s], crop, '', true)}</svg>`;
+      if(Math.random()<.5){
+        let n = 0;
+        setPrompt('Put them in order: seed first!', `How do ${crop.many} grow? Tap the pictures in order. What comes first?`);
+        const row = document.createElement('div'); row.className='basket'; row.innerHTML='<div class="b ord"></div>';
+        shuffle([0,1,2,3]).forEach(s=>{
+          const t = tile(card(s),'stage'); t.onclick = () => {
+            if(s===n){ pop(); t.classList.add('done'); t.disabled=true; row.firstChild.insertAdjacentHTML('beforeend',card(s)); n++;
+              if(n===4) { say(`Seed, sprout, flower, ${crop.many}!`); roundDone(); } else say('Yes! What comes next?');
+            } else wrong(t, n? `Hmm, what comes after the ${names[n-1]}?` : 'Start with the seed!');
+          };
+          play.append(t);
+        });
+        play.append(row);
+      } else {
+        const miss = 1 + (Math.random()*3|0);
+        setPrompt('What is missing?', `Here is how ${crop.many} grow. One picture is missing. Which one goes in the empty spot?`);
+        const row = document.createElement('div'); row.className='seq';
+        [0,1,2,3].forEach(s=>row.insertAdjacentHTML('beforeend', s===miss?'<div class="slot">?</div>':`<div class="mini">${card(s)}</div>`));
+        play.append(row);
+        shuffle([0,1,2,3].filter(s=>s!==miss).slice(0,2).concat(miss)).forEach(s=>{
+          const t = tile(card(s),'stage'); t.onclick=()=>{ if(s===miss){ row.querySelector('.slot').outerHTML=`<div class="mini">${card(s)}</div>`; say(`Yes! The ${names[s]}!`); roundDone(); } else wrong(t, `We already have the ${names[s]}. Look at what comes before and after.`); };
+          play.append(t);
+        });
+      }
+    }
+  },
+  // COOP: toddler tap-count eggs; big kid count & how many more
+  coop(){
+    play.innerHTML='';
+    if(!big){
+      const n = 3 + (Math.random()*5|0); let c = 0;
+      setPrompt(`Tap each egg and count!`, 'The hen laid eggs! Tap each egg and count with me!');
+      const counter = document.createElement('div'); counter.className='counter'; play.append(counter);
+      for(let i=0;i<n;i++){ const t=tile(sv('egg')); t.onclick=()=>{ if(t.classList.contains('counted'))return; c++; t.classList.add('counted'); t.insertAdjacentHTML('beforeend',`<span class="eggn">${c}</span>`); counter.textContent=c; tone(400+c*60,.15,'triangle'); say(words[c]); if(c===n) later(()=>{ counter.textContent=`${n} eggs!`; say(`${words[n]} eggs!`); roundDone(); },700); }; play.append(t); }
+    } else {
+      const total = pick([6,10,12]), have = 2 + (Math.random()*(total-3)|0), need = total-have;
+      setPrompt(`The carton holds ${total}. How many more eggs?`, `This carton holds ${total} eggs. It has ${have}. How many more eggs do we need?`);
+      const grid = document.createElement('div'); grid.style.cssText=`width:100%;display:grid;grid-template-columns:repeat(${total/2},1fr);gap:6px;max-width:360px;background:#e9d3a8;padding:10px;border-radius:18px`;
+      for(let i=0;i<total;i++) grid.insertAdjacentHTML('beforeend',`<div style="aspect-ratio:1;border-radius:50%;background:#c9b07a;display:grid;place-items:center">${i<have?sv('egg','width="90%"'):''}</div>`);
+      play.append(grid);
+      shuffle([need, need+1, Math.max(1,need-1)===need?need+2:Math.max(1,need-1)]).forEach(v=>{
+        const t=tile(v,'num'); t.onclick=()=>{ if(v===need){ say(`Yes! ${words[need]||need} more!`); roundDone(); } else wrong(t,'Try counting the empty spots.'); }; play.append(t);
+      });
+    }
+  },
+  // BARN: toddler animal sounds; big kid first letter
+  barn(){
+    play.innerHTML='';
+    const A = [['cow','Moo'],['pig','Oink oink'],['sheep','Baa'],['duck','Quack quack'],['hen','Cluck cluck'],['dog','Woof woof']];
+    const choices = shuffle(A).slice(0,3), ans = pick(choices);
+    if(!big){
+      setPrompt(`Who says "${ans[1]}"?`, `Who says ${ans[1]}?`);
+      choices.forEach(([k,snd])=>{ const t=tile(sv(k),'big'); t.onclick=()=>{ if(k===ans[0]){ nameTag(t,k,true); say(`${snd}! The ${k}!`); roundDone(); } else { nameTag(t,k); say(`That is the ${k}. The ${k} says ${snd}!`); wrong(t); } }; play.append(t); });
+    } else {
+      const L = ans[0][0].toUpperCase();
+      setPrompt(`Which animal starts with ${L}?`, `Which animal starts with the letter ${L}? ${L} says ${ {C:'kuh',P:'puh',S:'sss',D:'duh',H:'huh'}[L]||L }.`);
+      const bt = document.createElement('div'); bt.className='bigtext'; bt.textContent = L + ans[0][0]; bt.textContent = L+' '+L.toLowerCase(); play.append(bt);
+      // avoid two answers starting with the same letter
+      const opts = [ans, ...shuffle(A.filter(a=>a[0][0]!==ans[0][0])).slice(0,2)];
+      shuffle(opts).forEach(([k])=>{ const t=tile(sv(k)); t.onclick=()=>{ if(k===ans[0]){ nameTag(t,k,true); say(`Yes! ${k}. ${L} for ${k}!`); roundDone(); } else { nameTag(t,k); wrong(t,`That is a ${k}. ${k} starts with ${k[0].toUpperCase()}.`); } }; play.append(t); });
+    }
+  },
+  // SHED: toddler colors; big kid two traits
+  shed(){
+    play.innerHTML='';
+    const P = {tomato:['red','round'],apple:['red','round'],redpepper:['red','long'],carrot:['orange','long'],pepper:['green','long'],blueberry:['blue','round'],corn:['yellow','long'],lemon:['yellow','round'],eggplant:['purple','long']};
+    const bask = document.createElement('div'); bask.className='basket'; bask.innerHTML='<div class="b" id="bk"></div>';
+    let items, test, txt, spoken;
+    if(!big){
+      const col = pick(['red','yellow','green','orange','blue','purple']);
+      const yes = Object.keys(P).filter(k=>P[k][0]===col), no = shuffle(Object.keys(P).filter(k=>P[k][0]!==col)).slice(0,6-Math.min(yes.length,3));
+      items = shuffle([...shuffle(yes).slice(0,3), ...no]); test = k=>P[k][0]===col; txt=`Find the ${col} ones!`; spoken=`Can you find the ${col} ones? Put them in the basket!`;
+    } else {
+      const combos = [['red','round'],['red','long'],['yellow','round'],['yellow','long']];
+      const [c,s] = pick(combos);
+      const yes = Object.keys(P).filter(k=>P[k][0]===c && P[k][1]===s), others = Object.keys(P).filter(k=>!(P[k][0]===c && P[k][1]===s));
+      items = shuffle([...yes, ...shuffle(others).slice(0,6-yes.length)]); test = k=>P[k][0]===c && P[k][1]===s; txt=`Find things that are ${c} AND ${s}`; spoken=`Find the foods that are ${c}, and also ${s}.`;
+    }
+    setPrompt(txt, spoken);
+    let left = items.filter(test).length;
+    items.forEach(k=>{ const t=tile(sv(k)); t.onclick=()=>{ if(t.classList.contains('counted'))return; if(test(k)){ pop(); t.classList.add('counted'); nameTag(t,nm(k),true); document.getElementById('bk').insertAdjacentHTML('beforeend',sv(k)); left--; say(left? `${nm(k)}!` : `${nm(k)}! You found them all!`); if(!left) roundDone(); } else { nameTag(t,nm(k)); wrong(t, big?`That is ${/^[aeiou]/.test(nm(k))?'an':'a'} ${nm(k)}. It is ${P[k][0]} and ${P[k][1]}.`:`That is ${/^[aeiou]/.test(nm(k))?'an':'a'} ${nm(k)}. It is ${P[k][0]}!`); } }; play.append(t); });
+    play.append(bask);
+  },
+  // MARKET: toddler "N apples please"; big kid adding
+  market(){
+    play.innerHTML='';
+    const foods = ['apple','carrot','tomato','corn'], f = pick(foods), plural = f==='corn'?'ears of corn':f+'s';
+    if(!big){
+      const n = 1 + (Math.random()*3|0); let c = 0;
+      setPrompt(`${n} ${n===1?f:plural}, please!`, `Hello farmer! Can I have ${words[n]} ${n===1?f:plural}, please?`);
+      const bask = document.createElement('div'); bask.className='basket'; bask.style.position='relative'; bask.innerHTML='<div class="b" id="bk"></div>';
+      const counter = document.createElement('div'); counter.className='counter'; play.append(counter);
+      shuffle([...Array(4).fill(f), ...shuffle(foods.filter(x=>x!==f)).slice(0,2)]).forEach(k=>{
+        const t=tile(sv(k)); t.onclick=()=>{ if(t.classList.contains('counted')||t.disabled)return;
+          if(k!==f){ wrong(t, `That is a ${k}. I want ${plural}!`); return; }
+          c++; pop(); t.classList.add('counted'); t.insertAdjacentHTML('beforeend',`<span class="eggn">${c}</span>`); document.getElementById('bk').insertAdjacentHTML('beforeend',sv(k)); counter.textContent=c; bump(bask, c); say(words[c]);
+          if(c===n){ play.querySelectorAll('.tile').forEach(x=>x.disabled=true); later(()=>{ say('Thank you, farmer!'); roundDone(); },600); }
+        }; play.append(t);
+      });
+      play.append(bask);
+    } else {
+      const a = 1+(Math.random()*5|0), b = 1+(Math.random()*4|0), ans=a+b;
+      setPrompt(`${a} + ${b} = ?`, `I want ${words[a]} ${plural}, and ${words[b]} more. How many is that altogether?`);
+      const sum = document.createElement('div'); sum.className='sum';
+      sum.innerHTML = `<div class="g">${Array(a).fill(sv(f)).join('')}</div><span>+</span><div class="g">${Array(b).fill(sv(f)).join('')}</div>`;
+      play.append(sum);
+      shuffle([ans, ans+1, ans-1 < 2 ? ans+2 : ans-1]).forEach(v=>{ const t=tile(v,'num'); t.onclick=()=>{ if(v===ans){ say(`${words[ans]}! Thank you, farmer!`); roundDone(); } else wrong(t,'Count them all together.'); }; play.append(t); });
+    }
+  },
+};
+
+setModeUI();
+let rz=0; addEventListener('resize',()=>{ clearTimeout(rz); rz=setTimeout(()=>{ if(!game.classList.contains('on')) drawFarm(); },150); });
+}
+</script>
+</body>
+</html>
