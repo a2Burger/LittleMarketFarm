@@ -105,6 +105,28 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--sky);color:var(-
 .tag.ok{background:var(--grass2)}
 .caption{width:100%;text-align:center;font-weight:700;font-size:20px;color:var(--ink);min-height:26px;padding:0 8px}
 .caption.show{animation:popin2 .3s cubic-bezier(.3,1.6,.5,1)}
+.wx{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.wx i{position:absolute;top:-6%;display:block;animation-name:wxfall;animation-timing-function:linear;animation-iteration-count:infinite}
+.wx i.rain{width:2px;height:16px;border-radius:2px;background:#5aa9e6aa}
+.wx i.snow{border-radius:50%;background:#fff;box-shadow:0 0 3px #fff;animation-name:wxsnow}
+.wx i.leaves{width:12px;height:12px;border-radius:0 80% 0 80%;animation-name:wxleaf}
+@keyframes wxfall{to{transform:translateY(110vh)}}
+@keyframes wxsnow{50%{transform:translate(14px,55vh)}100%{transform:translate(-6px,110vh)}}
+@keyframes wxleaf{25%{transform:translate(20px,27vh) rotate(120deg)}50%{transform:translate(-10px,55vh) rotate(220deg)}75%{transform:translate(16px,82vh) rotate(320deg)}100%{transform:translate(0,110vh) rotate(420deg)}}
+.sunspin{transform-box:fill-box;transform-origin:center;animation:sunspin 24s linear infinite}
+@keyframes sunspin{to{transform:rotate(360deg)}}
+.skytap{cursor:pointer}
+.plot.greenhouse::after{content:"";position:absolute;inset:6px;border:3px solid #ffffffcc;border-radius:46% 46% 10px 10px/30% 30% 10px 10px;pointer-events:none;background:linear-gradient(90deg,transparent 49%,#ffffff99 49% 51%,transparent 51%)}
+.trace{position:relative;width:min(78vw,320px,44vh);aspect-ratio:1;background:#fff;border-radius:26px;border:4px solid #efe7d3;touch-action:none}
+.trace svg{width:100%;height:100%;touch-action:none;display:block}
+.tguide{fill:none;stroke:#f1ead8;stroke-width:15;stroke-linecap:round;stroke-linejoin:round}
+.tdots{fill:none;stroke:#bfae84;stroke-width:1.6;stroke-dasharray:.1 4.5;stroke-linecap:round}
+.tink{fill:none;stroke:var(--barn);stroke-width:11;stroke-linecap:round;stroke-linejoin:round}
+.tstart{fill:#5aae43;stroke:#fff;stroke-width:1.5;transform-box:fill-box;transform-origin:center;animation:tpulse 1s ease-in-out infinite}
+@keyframes tpulse{50%{transform:scale(1.35)}}
+.tracehead{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:700;font-size:24px;color:var(--ink)}
+.tracehead svg{width:64px;height:64px}
+@media (prefers-reduced-motion:reduce){.wx{display:none}}
 .mode-note{position:absolute;left:0;right:0;top:6px;text-align:center;font-size:14px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.4)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -202,6 +224,24 @@ let big = false, flowers = 0;
 try{ big = localStorage.getItem('lmf-big')==='1'; flowers = +localStorage.getItem('lmf-flowers')||0; }catch(e){}
 const save = () => { try{ localStorage.setItem('lmf-big',big?'1':'0'); localStorage.setItem('lmf-flowers',flowers); }catch(e){} };
 
+// ---------- seasons ----------
+const SEASONS = ['spring','summer','fall','winter'];
+const SEASON = {
+  spring:{name:'Spring', sky:['#8fd3f4','#d4f1fb'], g1:'#8bd468', g2:'#78c95a', tree:'#ffb3cf', wx:'rain', talk:'Spring! Flowers are blooming, and there is a little rain.',
+          crops:['strawberry','carrot','pepper','blueberry'], market:['carrot','strawberry','lemon','apple']},
+  summer:{name:'Summer', sky:['#6fc3f0','#c9ecfb'], g1:'#7cc95a', g2:'#6cc04f', tree:'#4caf50', wx:'sun', talk:'Summer! It is hot and sunny.',
+          crops:['tomato','corn','blueberry','eggplant','pepper'], market:['tomato','corn','blueberry','apple']},
+  fall:  {name:'Fall', sky:['#9cc9e4','#e8f0dc'], g1:'#b9c04f', g2:'#a6ad45', tree:'#f28b20', wx:'leaves', talk:'Fall! The leaves are turning orange and falling down.',
+          crops:['pumpkin','carrot','corn','tomato'], market:['apple','pumpkin','carrot','corn']},
+  winter:{name:'Winter', sky:['#a9bccb','#e3ebf1'], g1:'#eef4f8', g2:'#e1eaf1', tree:null, wx:'snow', talk:'Winter! Brr! It is cold and snowy.',
+          crops:['carrot','strawberry','pepper'], market:['apple','carrot','lemon','pumpkin']},
+};
+let season = (()=>{ try{ const v=localStorage.getItem('lmf-season'); if(SEASONS.includes(v)) return v; }catch(e){}
+  const m=new Date().getMonth(); return m===11||m<2?'winter':m<5?'spring':m<8?'summer':'fall'; })();
+const PLURAL = {strawberry:'strawberries', blueberry:'blueberries', corn:'ears of corn', tomato:'tomatoes'};
+const plur = k => PLURAL[k] || k+'s';
+const art1 = k => (/^[aeiou]/.test(k)?'an ':'a ') + k;
+
 // ---------- farm scene ----------
 const scene = document.getElementById('scene');
 const SPOTS = [
@@ -215,7 +255,7 @@ const SPOTS = [
 const FLOWER_SLOTS = [[50,60],[12,133],[86,126],[50,74],[24,134],[76,134],[14,147],[86,142],[48,88],[26,148],[74,148],[18,156],[82,156],[36,157],[64,157]];
 let justGrew = false;
 function drawFarm(){
-  const W=100, H=160;
+  const W=100, H=160, SN = SEASON[season];
   const fl = FLOWER_SLOTS.slice(0,Math.min(flowers,FLOWER_SLOTS.length)).map(([x,y],i)=>{
     const c = ['#ff6fa3','#ffe14d','#b48cff','#ff8a3d','#ff5d5d'][i%5];
     const isNew = justGrew && i===(flowers-1)%FLOWER_SLOTS.length;
@@ -223,15 +263,23 @@ function drawFarm(){
     return `<g transform="translate(${x} ${y})"><g class="fl${isNew?' newf':''}"><path d="M0 0V-8" stroke="#3d9a3a" stroke-width="1"/><path d="M0 -3q-3-0.5-3.5-3q3 0 3.5 3" fill="#5bb547"/>${petals}<circle cy="-8" r="1.3" fill="#fff3b0"/></g></g>`;
   }).join('');
   scene.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="${scene.clientWidth/Math.max(1,scene.clientHeight) > .72 ? 'xMidYMid meet' : 'xMidYMid slice'}">
-    <defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd3f4"/><stop offset="1" stop-color="#c9ecfb"/></linearGradient></defs>
+    <defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${SN.sky[0]}"/><stop offset="1" stop-color="${SN.sky[1]}"/></linearGradient></defs>
     <rect width="100" height="160" fill="url(#sk)"/>
-    <circle cx="84" cy="14" r="8" fill="#ffc93c"/><circle cx="84" cy="14" r="11" fill="#ffc93c" opacity=".25"/>
-    <g fill="#fff" opacity=".9"><ellipse cx="22" cy="16" rx="12" ry="4"/><ellipse cx="28" cy="13" rx="7" ry="4"/><ellipse cx="58" cy="24" rx="9" ry="3"/></g>
-    <path d="M0 48 Q25 38 50 46 T100 42 V160 H0z" fill="${big?'#6cbb4e':'#7cc95a'}"/>
-    <path d="M0 70 Q30 62 60 70 T100 66 V160 H0z" fill="${big?'#5aae43':'#6cc04f'}"/>
+    ${season==='spring' ? `<g fill="none" stroke-width="1.6" opacity=".55">${['#ff5d5d','#ff9a2e','#ffe14d','#5bb547','#4aa8ff','#8a6bd6'].map((c,i)=>`<path d="M6 50 A44 34 0 0 1 94 50" stroke="${c}" transform="translate(0 ${i*1.6})"/>`).join('')}</g>` : ''}
+    <g class="${season==='summer'?'sunspin':''}"><circle cx="84" cy="14" r="${season==='summer'?9:8}" fill="#ffc93c" opacity="${season==='winter'?.6:1}"/><circle cx="84" cy="14" r="${season==='summer'?13:11}" fill="#ffc93c" opacity=".25"/>
+      ${season==='summer' ? `<g stroke="#ffc93c" stroke-width="1.4" stroke-linecap="round">${[0,45,90,135,180,225,270,315].map(a=>`<path d="M84 14m${(15*Math.cos(a*Math.PI/180)).toFixed(1)} ${(15*Math.sin(a*Math.PI/180)).toFixed(1)}l${(3*Math.cos(a*Math.PI/180)).toFixed(1)} ${(3*Math.sin(a*Math.PI/180)).toFixed(1)}"/>`).join('')}</g>` : ''}</g>
+    <g fill="${season==='winter'?'#f4f7fa':'#fff'}" opacity=".9"><ellipse cx="22" cy="16" rx="12" ry="4"/><ellipse cx="28" cy="13" rx="7" ry="4"/><ellipse cx="58" cy="24" rx="9" ry="3"/>${season==='spring'||season==='winter'?'<ellipse cx="44" cy="10" rx="10" ry="3.5"/><ellipse cx="70" cy="30" rx="7" ry="2.5"/>':''}</g>
+    <rect class="skytap" x="0" y="0" width="100" height="40" fill="transparent" role="button" tabindex="0" aria-label="Change the season"/>
+    <path d="M0 48 Q25 38 50 46 T100 42 V160 H0z" fill="${SN.g1}"/>
+    ${treeArt()}
+    <path d="M0 70 Q30 62 60 70 T100 66 V160 H0z" fill="${SN.g2}"/>
     ${fl}
     ${spotArt()}
-  </svg><div class="mode-note">${big?'Big Kid Farm: counting, letters, adding and ordering':'Tap a place on the farm to play'}</div>`;
+  </svg><div class="wx">${weather(SN.wx)}</div><div class="mode-note">${SN.name} on the farm. Tap the sky to change the season.</div>`;
+  const sk = scene.querySelector('.skytap');
+  const nextSeason = () => { season = SEASONS[(SEASONS.indexOf(season)+1)%4]; try{ localStorage.setItem('lmf-season',season); }catch(e){} tone(520,.12,'triangle'); tone(780,.18,'triangle',.1); drawFarm(); say(SEASON[season].talk); };
+  sk.addEventListener('click', nextSeason);
+  sk.addEventListener('keydown', e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); nextSeason(); } });
   scene.querySelectorAll('.spot').forEach(g=>{
     const go = () => { if(game.classList.contains('on')) return; pop(); openGame(g.dataset.id); };
     g.addEventListener('pointerdown',()=>g.classList.add('down'));
@@ -240,6 +288,31 @@ function drawFarm(){
     g.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); go(); } });
   });
 }
+function treeArt(){
+  const c = SEASON[season].tree;
+  const trunk = '<path d="M50 52V40M50 45l-3-3M50 43l3-3" stroke="#7a4e26" stroke-width="1.6" stroke-linecap="round" fill="none"/>';
+  if(!c) return `<g>${trunk}<path d="M47 42l-2-3M53 40l2-3M50 40v-4" stroke="#7a4e26" stroke-width="1" stroke-linecap="round"/><path d="M45.5 38.6q1.5-1 3 0M51.5 36.6q2-1 4 0M48.6 35.6q1.4-.9 2.8 0" stroke="#fff" stroke-width="1.2" stroke-linecap="round"/></g>`;
+  const dots = season==='spring' ? [[47,37],[52,35],[54,39],[48,41],[50,33]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r=".9" fill="#fff"/>`).join('')
+    : season==='fall' ? [[46,36],[53,34],[52,40]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.6" fill="#d9473b"/>`).join('') : '';
+  return `<g>${trunk}<circle cx="50" cy="37" r="6" fill="${c}"/><circle cx="46" cy="39" r="4" fill="${c}"/><circle cx="54" cy="39" r="4" fill="${c}"/>${dots}</g>`;
+}
+function weather(kind){
+  const n = {rain:26, leaves:14, snow:40, sun:0}[kind] || 0;
+  let h = '';
+  for(let i=0;i<n;i++){
+    const left = (Math.random()*100).toFixed(1), delay = (-Math.random()*8).toFixed(2), dur = (kind==='rain'? 1+Math.random()*.6 : kind==='snow'? 6+Math.random()*5 : 7+Math.random()*5).toFixed(2);
+    const extra = kind==='leaves' ? `background:${pick(['#f28b20','#d9473b','#ffc93c','#c96a10'])};` : kind==='snow' ? `width:${(4+Math.random()*5).toFixed(1)}px;height:auto;aspect-ratio:1;` : '';
+    h += `<i class="${kind}" style="left:${left}%;animation-delay:${delay}s;animation-duration:${dur}s;${extra}"></i>`;
+  }
+  return h;
+}
+const SNOWCAP = {
+  barn:'<path d="M-15 0.5 L0 -14.5 L15 0.5" stroke="#fff" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>',
+  shed:'<path d="M-12.5 2 L0 -9.5 L12.5 2" stroke="#fff" stroke-width="2.6" fill="none" stroke-linejoin="round" stroke-linecap="round"/>',
+  coop:'<path d="M-13 -2 L0 -11.4 L13 -2" stroke="#fff" stroke-width="2.4" fill="none" stroke-linejoin="round" stroke-linecap="round"/>',
+  garden:'<rect x="-14" y="-6.5" width="28" height="4" rx="2" fill="#fff"/>',
+  market:'<path d="M-18 -10.5h36" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>',
+};
 function spotArt(){
   const art = {
     barn: `<path d="M-14 0 L0 -14 L14 0 V16 H-14Z" fill="#d9473b"/><path d="M-14 0 L0 -14 L14 0" stroke="#fff" stroke-width="1.6" fill="none"/><rect x="-6" y="4" width="12" height="12" fill="#fff"/><path d="M-6 4l12 12M6 4l-12 12" stroke="#d9473b" stroke-width="1.4"/>`,
@@ -251,8 +324,8 @@ function spotArt(){
   return SPOTS.map(s=>`<g class="spot" data-id="${s.id}" transform="translate(${s.x} ${s.y*1.6})" role="button" tabindex="0" aria-label="${s.name}"><g class="press">
     <ellipse cx="0" cy="16" rx="17" ry="3" fill="#000" opacity=".12"/>
     <rect x="-19" y="-18" width="38" height="40" fill="transparent"/>
-    ${art[s.id]}
-    <text class="lbl" y="25" style="font-size:5.5px;stroke-width:1.2px">${s.name}</text></g></g>`).join('');
+    ${art[s.id]}${season==='winter'?SNOWCAP[s.id]:''}
+    <text class="lbl" y="25" style="font-size:5.5px;stroke-width:${season==='winter'?1.6:1.2}px;${season==='winter'?'stroke:#5b6b78;':''}">${s.name}</text></g></g>`).join('');
 }
 
 // ---------- mode switch (hold so toddlers don't flip it) ----------
@@ -304,6 +377,47 @@ const tile = (html, cls='') => { const d=document.createElement('button'); d.cla
 const nameTag = (t, name, ok) => { if(t.querySelector('.tag')) return; t.insertAdjacentHTML('beforeend',`<span class="tag${ok?' ok':''}">${name}</span>`); };
 const NAMES = {redpepper:'red pepper', pepper:'green pepper'};
 const nm = k => NAMES[k] || k;
+// ---------- letter tracing ----------
+const LETTERS = {
+  C:['M74 26C62 12 30 14 24 42C19 68 38 87 57 86C66 86 72 82 76 76'],
+  D:['M30 15V86','M30 15C90 15 90 86 30 86'],
+  H:['M28 15V86','M72 15V86','M28 51H72'],
+  P:['M32 15V86','M32 15C82 13 82 55 32 52'],
+  S:['M72 25C66 13 30 11 29 31C28 50 71 45 71 66C71 89 32 91 26 74'],
+};
+function traceLetter(L, onDone){
+  const NS='http://www.w3.org/2000/svg', strokes = LETTERS[L];
+  const box = document.createElement('div'); box.className='trace';
+  box.innerHTML = `<svg viewBox="0 0 100 100">${strokes.map(d=>`<path class="tguide" d="${d}"/>`).join('')}${strokes.map(d=>`<path class="tdots" d="${d}"/>`).join('')}${strokes.map(d=>`<path class="tink" d="${d}" style="opacity:0"/>`).join('')}<circle class="tstart" r="5"/></svg>`;
+  play.append(box);
+  const svg = box.firstChild, inks = svg.querySelectorAll('.tink'), dot = svg.querySelector('.tstart');
+  const S = [...svg.querySelectorAll('.tdots')].map(p=>{ const len=p.getTotalLength(), pts=[]; for(let l=0;l<len;l+=2.5){ const q=p.getPointAtLength(l); pts.push([q.x,q.y,l]); } const e=p.getPointAtLength(len); pts.push([e.x,e.y,len]); return {len,pts}; });
+  let si = 0, pi = 0, finished = false, lastTone = 0;
+  const showDot = () => { const [x,y] = S[si].pts[0]; dot.setAttribute('cx',x); dot.setAttribute('cy',y); };
+  const ink = () => { const st=S[si], l=st.pts[pi][2]; const p=inks[si]; p.style.opacity=1; p.style.strokeDasharray=st.len; p.style.strokeDashoffset=Math.max(0,st.len-l); };
+  showDot();
+  const toSvg = e => { const pt=svg.createSVGPoint(); pt.x=e.clientX; pt.y=e.clientY; return pt.matrixTransform(svg.getScreenCTM().inverse()); };
+  let down = false;
+  const move = e => {
+    if(finished || !down) return;
+    const {x,y} = toSvg(e), st = S[si];
+    let best = -1;
+    for(let j=pi; j<Math.min(st.pts.length, pi+6); j++){ const [px,py]=st.pts[j]; if((px-x)**2+(py-y)**2 < 12*12) best=j; }
+    if(best<0) return;
+    if(best===0 && pi===0){ dot.style.display='none'; }
+    pi = best; ink();
+    if(pi - lastTone >= 6){ lastTone = pi; tone(380+pi*6,.06,'triangle',0,.08); }
+    if(pi >= st.pts.length-1){
+      inks[si].style.strokeDashoffset=0; pop(); si++; pi=0; lastTone=0;
+      if(si >= S.length){ finished = true; onDone(); }
+      else { dot.style.display=''; showDot(); say('Now this line. Start at the green dot.'); }
+    }
+  };
+  svg.addEventListener('pointerdown', e=>{ down=true; try{svg.setPointerCapture(e.pointerId);}catch(_){} move(e); });
+  svg.addEventListener('pointermove', move);
+  ['pointerup','pointercancel'].forEach(ev=>svg.addEventListener(ev,()=>{ down=false; }));
+}
+
 // ---------- garden helpers ----------
 const GARDEN_LAST = {k:''};
 function plantArt(stage, crop, anim, small){
@@ -359,10 +473,10 @@ const GAMES = {
       {k:'corn', about:'Yellow kernels on a cob.', one:'corn', many:'ears of corn', bloom:'#e6d27a'},
       {k:'eggplant', about:'Purple and shiny.', one:'eggplant', many:'eggplants', bloom:'#b48cff'},
     ];
-    let crop; do { crop = pick(CROPS); } while (CROPS.length>1 && crop.k===GARDEN_LAST.k); GARDEN_LAST.k = crop.k;
+    const inSeason = CROPS.filter(c=>SEASON[season].crops.includes(c.k)); let crop; do { crop = pick(inSeason); } while (inSeason.length>1 && crop.k===GARDEN_LAST.k); GARDEN_LAST.k = crop.k;
     if(!big){
       const n = 2 + (Math.random()*4|0);
-      const plot = document.createElement('div'); plot.className='plot'; play.append(plot);
+      const plot = document.createElement('div'); plot.className='plot'+(season==='winter'?' greenhouse':''); play.append(plot);
       const tools = document.createElement('div'); tools.className='tools'; play.append(tools);
       const cap = document.createElement('div'); cap.className='caption'; play.append(cap);
       let stageNow = 0;
@@ -406,7 +520,7 @@ const GAMES = {
       draw(0,'');
       setPrompt('Plant the seed!', pick(['Let us grow '+crop.many+'! Tap the seed to plant it!','Here is a '+crop.one+' seed. Tap it to plant it in the dirt!']));
       const seedT = tile(sv('seed'),'big hint'); tools.append(seedT);
-      seedT.onclick=()=>{ seedT.onclick=null; pop(); draw(0,'plant'); tools.innerHTML=''; describe(`A ${crop.one} seed! A tiny plant is sleeping inside.`, `A ${crop.one} seed! A tiny plant is sleeping inside. Pat pat pat, into the dirt it goes.`); later(()=>doCare(0),3200); };
+      seedT.onclick=()=>{ seedT.onclick=null; pop(); draw(0,'plant'); tools.innerHTML=''; describe(`A ${crop.one} seed! A tiny plant is sleeping inside.`, `A ${crop.one} seed! A tiny plant is sleeping inside. Pat pat pat, into the dirt it goes.`+(season==='winter'?' It is cold outside, so we grow it in the warm greenhouse.':'')); later(()=>doCare(0),3200); };
       play.append(bask);
     } else {
       const names = ['seed','sprout','flower',crop.many];
@@ -464,6 +578,11 @@ const GAMES = {
     if(!big){
       setPrompt(`Who says "${ans[1]}"?`, `Who says ${ans[1]}?`);
       choices.forEach(([k,snd])=>{ const t=tile(sv(k),'big'); t.onclick=()=>{ if(k===ans[0]){ nameTag(t,k,true); say(`${snd}! The ${k}!`); roundDone(); } else { nameTag(t,k); say(`That is the ${k}. The ${k} says ${snd}!`); wrong(t); } }; play.append(t); });
+    } else if(round%2===1){
+      const k = ans[0], L = k[0].toUpperCase();
+      setPrompt(`Trace the letter ${L}`, `${k}! ${k} starts with ${L}. Trace the letter ${L} with your finger. Start at the green dot.`);
+      const head = document.createElement('div'); head.className='tracehead'; head.innerHTML = sv(k)+`<span>${L} is for ${k}</span>`; play.append(head);
+      traceLetter(L, ()=>{ say(`Great tracing! ${L} is for ${k}!`); roundDone(); });
     } else {
       const L = ans[0][0].toUpperCase();
       setPrompt(`Which animal starts with ${L}?`, `Which animal starts with the letter ${L}? ${L} says ${ {C:'kuh',P:'puh',S:'sss',D:'duh',H:'huh'}[L]||L }.`);
@@ -497,7 +616,7 @@ const GAMES = {
   // MARKET: toddler "N apples please"; big kid adding
   market(){
     play.innerHTML='';
-    const foods = ['apple','carrot','tomato','corn'], f = pick(foods), plural = f==='corn'?'ears of corn':f+'s';
+    const foods = SEASON[season].market, f = pick(foods), plural = plur(f);
     if(!big){
       const n = 1 + (Math.random()*3|0); let c = 0;
       setPrompt(`${n} ${n===1?f:plural}, please!`, `Hello farmer! Can I have ${words[n]} ${n===1?f:plural}, please?`);
@@ -505,7 +624,7 @@ const GAMES = {
       const counter = document.createElement('div'); counter.className='counter'; play.append(counter);
       shuffle([...Array(4).fill(f), ...shuffle(foods.filter(x=>x!==f)).slice(0,2)]).forEach(k=>{
         const t=tile(sv(k)); t.onclick=()=>{ if(t.classList.contains('counted')||t.disabled)return;
-          if(k!==f){ wrong(t, `That is a ${k}. I want ${plural}!`); return; }
+          if(k!==f){ wrong(t, `That is ${art1(k)}. I want ${plural}!`); return; }
           c++; pop(); t.classList.add('counted'); t.insertAdjacentHTML('beforeend',`<span class="eggn">${c}</span>`); document.getElementById('bk').insertAdjacentHTML('beforeend',sv(k)); counter.textContent=c; bump(bask, c); say(words[c]);
           if(c===n){ play.querySelectorAll('.tile').forEach(x=>x.disabled=true); later(()=>{ say('Thank you, farmer!'); roundDone(); },600); }
         }; play.append(t);
