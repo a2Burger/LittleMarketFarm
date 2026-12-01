@@ -1,0 +1,11 @@
+# Secrets and local settings: never commit these
+.env
+.env.*
+*.pem
+*.key
+
+# OS and editor clutter
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
