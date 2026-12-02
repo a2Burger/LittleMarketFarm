@@ -184,7 +184,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--sky);color:var(-
   <div id="voiceList"></div>
   <details class="vtip"><summary>Only robot voices here?</summary>
     <p>The game can only use voices saved on this device. To add a natural one:</p>
-    <p><b>iPhone or iPad:</b> Settings, then Accessibility, then Spoken Content, then Voices, then English. Pick a voice like Ava, Zoe or Evan and download the <b>Enhanced</b> or <b>Premium</b> version. Then close the game fully, open it again, and pick that voice here.</p>
+    <p><b>iPhone or iPad:</b> Settings, then Accessibility, then Spoken Content, then Voices, then English. Download the <b>Enhanced</b> version of Samantha, Karen, Moira, Tessa or Daniel. Then close Safari fully (swipe it away), open the game again, and pick the voice marked <b class="vbest">nice · Enhanced</b>.</p>
+    <p>Heads up: iPhone often hides newer voices like Ava, Zoe or Evan from websites, even after you download them. The older voices (Samantha, Karen, Moira, Tessa, Daniel) usually show up.</p>
     <p><b>Mac:</b> System Settings, then Accessibility, then Spoken Content, then System voice, then Manage Voices. Download an Enhanced or Premium voice.</p>
     <p><b>Android:</b> Settings, search for Text to speech, choose Speech Services by Google, and install English voice data.</p>
     <p><b>Chrome on a computer:</b> pick a voice starting with Google. These need the internet.</p>
@@ -245,15 +246,24 @@ let savedVoice = ''; try{ savedVoice = localStorage.getItem('lmf-voice')||''; }c
 // robotic, novelty and "Eloquence" voices on Apple devices
 const BAD_VOICE = /compact|espeak|novelty|zarvox|bad news|bells|whisper|trinoids|albert|bubbles|boing|cellos|\bfred\b|jester|organ|superstar|wobble|junior|ralph|kathy|princess|deranged|hysterical|bahh|grandpa|grandma|rocko|shelley|eddy|\bflo\b|reed|sandy|good news|pipe/i;
 const GOOD_VOICE = /samantha|\bava\b|allison|susan|\bzoe\b|karen|serena|moira|tessa|aria|jenny|libby|sonia|emma|\bana\b|michelle|nicky|evan|nathan|joelle|noelle|siri/i;
+// iPhone/Mac hide "(Enhanced)" from the name but keep it in voiceURI, e.g. com.apple.voice.enhanced.en-US.Samantha
+function voiceQuality(v){
+  const t = v.name+' '+v.voiceURI;
+  return /premium/i.test(t) ? 'Premium' : /enhanced/i.test(t) ? 'Enhanced' : /natural|neural/i.test(t) ? 'Natural'
+    : /^google/i.test(v.name) ? 'Google' : /compact|super-compact/i.test(t) ? 'Basic' : '';
+}
 function voiceScore(v){
-  return (/premium/i.test(v.name)?80:0) + (/enhanced/i.test(v.name)?60:0) + (/natural|neural/i.test(v.name)?70:0)
-    + (/online/i.test(v.name)?30:0) + (/^google/i.test(v.name)?35:0)
+  const q = voiceQuality(v);
+  return ({Premium:80, Natural:70, Enhanced:60, Google:35, Basic:-10}[q]||0) + (/online/i.test(v.name)?30:0)
     + (GOOD_VOICE.test(v.name)?20:0) + (/en[-_](US|GB|AU|IE|CA)/i.test(v.lang)?5:0) + (v.default?3:0)
     + (BAD_VOICE.test(v.name)?-200:0);
 }
 function pickVoice(){
   try{
-    voiceList = speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang)).sort((a,b)=>voiceScore(b)-voiceScore(a));
+    // iPhone Safari often lists the same voice twice: keep one per voiceURI
+    const seen = new Set();
+    voiceList = speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang)).sort((a,b)=>voiceScore(b)-voiceScore(a))
+      .filter(v=>{ if(seen.has(v.voiceURI)) return false; seen.add(v.voiceURI); return true; });
     voice = (savedVoice && voiceList.find(v=>v.voiceURI===savedVoice||v.name===savedVoice)) || voiceList[0] || null;
     if(document.getElementById('voicePanel')?.classList.contains('on')) drawVoices();
   }catch(e){}
@@ -272,10 +282,13 @@ function drawVoices(){
   const list = document.getElementById('voiceList');
   if(!voiceList.length){ list.innerHTML = '<p class="vnone">This device has not shared any voices yet. Try closing and opening the game again.</p>'; return; }
   if(!voiceList.some(v=>voiceScore(v)>=55)) document.querySelector('.vtip').open = true;
+  const count = {};
   list.innerHTML = voiceList.slice(0,24).map((v,i)=>{
-    const nice = v.name.replace(/^Microsoft |^Google /,'').replace(/ - English.*$/,'');
-    const tag = /premium|enhanced|natural|neural/i.test(v.name) || /^google/i.test(v.name) ? '<b class="vbest">nice</b>' : BAD_VOICE.test(v.name) ? '<b class="vbad">silly</b>' : '';
-    return `<button class="vrow${voice&&v.voiceURI===voice.voiceURI?' sel':''}" data-i="${i}"><span>${nice}</span>${tag}<small>${v.lang}</small></button>`;
+    const key = v.name+'|'+v.lang+'|'+voiceQuality(v); count[key] = (count[key]||0)+1;
+    const nice = v.name.replace(/^Microsoft |^Google /,'').replace(/ - English.*$/,'').replace(/ \((Enhanced|Premium)\)/i,'');
+    const q = voiceQuality(v);
+    const tag = BAD_VOICE.test(v.name) ? '<b class="vbad">silly</b>' : ['Premium','Enhanced','Natural','Google'].includes(q) ? `<b class="vbest">nice${q!=='Google'?' · '+q:''}</b>` : q==='Basic' ? '<b class="vbad">basic</b>' : '';
+    return `<button class="vrow${voice&&v.voiceURI===voice.voiceURI?' sel':''}" data-i="${i}"><span>${nice}${count[key]>1?' '+count[key]:''}</span>${tag}<small>${v.lang}</small></button>`;
   }).join('');
   list.querySelectorAll('.vrow').forEach(b=>b.onclick=()=>{
     voice = voiceList[+b.dataset.i]; savedVoice = voice.voiceURI;
