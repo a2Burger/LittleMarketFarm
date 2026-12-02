@@ -18,11 +18,11 @@
 html,body{margin:0;height:100%;overflow:hidden;background:var(--sky);color:var(--ink);font:18px/1.3 Fredoka,"Trebuchet MS",system-ui,sans-serif}
 #app{position:fixed;inset:0;display:flex;flex-direction:column}
 .top{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;gap:8px;z-index:5}
-.title{font-weight:700;font-size:22px;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.18)}
+.title{font-weight:700;font-size:clamp(17px,5.4vw,22px);white-space:nowrap;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.18)}
 .pill{border:0;border-radius:999px;padding:10px 16px;font:700 16px Fredoka,sans-serif;background:#fff;color:var(--ink);box-shadow:0 3px 0 rgba(0,0,0,.15);min-height:44px;position:relative;overflow:hidden}
 .pill .fill{position:absolute;inset:0;background:var(--sun);transform:scaleX(0);transform-origin:left;z-index:0}
 .pill span{position:relative;z-index:1}
-#scene{flex:1;position:relative;background:linear-gradient(#8fd3f4,#b4e3f8 30%,var(--grass) 30% 44%,#6cc04f 44%)}
+#scene{flex:1;position:relative;overflow:hidden;background:linear-gradient(#8fd3f4,#b4e3f8 30%,var(--grass) 30% 44%,#6cc04f 44%)}
 #scene svg{position:absolute;inset:0;width:100%;height:100%}
 .spot{cursor:pointer}
 .spot .press{transform-box:fill-box;transform-origin:center;transition:transform .1s}
@@ -127,6 +127,35 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--sky);color:var(-
 .tracehead{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:700;font-size:24px;color:var(--ink)}
 .tracehead svg{width:64px;height:64px}
 @media (prefers-reduced-motion:reduce){.wx{display:none}}
+.tbtns{display:flex;gap:8px;align-items:center}
+.vbtn{width:44px;padding:0;display:grid;place-items:center}
+.vpanel{position:fixed;inset:0;z-index:30;display:none;place-items:center;background:rgba(45,42,38,.45);padding:16px}
+.vpanel.on{display:grid}
+.vbox{background:var(--card);border-radius:24px;padding:16px;width:min(100%,420px);max-height:90vh;overflow:auto;box-shadow:0 8px 0 rgba(0,0,0,.15)}
+.vbox h3{margin:0 0 6px;font-size:24px}
+.vhelp{margin:0 0 10px;font-size:15px}
+.vrow{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:3px solid #efe7d3;background:#fff;border-radius:14px;padding:10px 12px;margin:0 0 6px;font:500 17px Fredoka,sans-serif;color:var(--ink);min-height:48px}
+.vrow span{flex:1}
+.vrow small{color:#8a8070;font-size:12px}
+.vrow.sel{border-color:var(--grass2);background:#eef9e4}
+.vbest,.vbad{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--grass2);color:#fff;font-weight:700}
+.vbad{background:#b8ae9c}
+.vnone{font-size:15px}
+.vtip{margin:10px 0;font-size:15px}
+.vtip summary{font-weight:700;cursor:pointer;min-height:32px}
+.vtip p{margin:6px 0}
+.vact{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+.vdone{background:var(--sun)}
+.spot.picked .press{animation:picked .5s cubic-bezier(.3,1.6,.5,1) both;filter:drop-shadow(0 0 1.2px #fff) drop-shadow(0 0 3px #ffe14d)}
+@keyframes picked{0%{transform:scale(1)}35%{transform:scale(1.28) translateY(-3px)}65%{transform:scale(.96)}100%{transform:scale(1.14)}}
+.spot.dim{opacity:.45;transition:opacity .25s}
+#scene svg{transition:transform .6s cubic-bezier(.55,0,.8,.4)}
+#scene.zooming svg{transform:scale(9)}
+#scene::after{content:"";position:absolute;inset:0;background:var(--card);opacity:0;pointer-events:none;transition:opacity .25s}
+#scene.zooming::after{opacity:1;transition:opacity .3s .32s}
+#scene.zooming .mode-note,#scene.zooming .wx{opacity:0;transition:opacity .2s}
+#game.enter{animation:genter .35s ease-out}
+@keyframes genter{from{opacity:0;transform:scale(.92)}}
 .mode-note{position:absolute;left:0;right:0;top:6px;text-align:center;font-size:14px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.4)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -135,7 +164,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--sky);color:var(-
 <div id="app">
   <div class="top">
     <div class="title" id="farmName">Toddler Farm</div>
-    <button class="pill" id="modeBtn" aria-label="Hold to switch farm"><div class="fill" id="modeFill"></div><span id="modeTxt">Hold: Big Kid Farm</span></button>
+    <div class="tbtns"><button class="pill vbtn" id="voiceBtn" aria-label="Change the voice"><svg width="22" height="22" viewBox="0 0 30 30"><path d="M4 11h6l7-6v20l-7-6H4z" fill="#2d2a26"/><path d="M21 9c3 3 3 9 0 12" stroke="#2d2a26" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg></button>
+    <button class="pill" id="modeBtn" aria-label="Hold to switch farm"><div class="fill" id="modeFill"></div><span id="modeTxt">Hold: Big Kid Farm</span></button></div>
   </div>
   <div id="scene"></div>
 </div>
@@ -148,6 +178,20 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--sky);color:var(-
   <div class="stars" id="stars"></div>
   <div id="play"></div>
 </div>
+<div class="vpanel" id="voicePanel" role="dialog" aria-label="Pick a voice"><div class="vbox">
+  <h3>Pick a voice</h3>
+  <p class="vhelp">Tap a voice to hear it. The one you tap is kept. Voices marked <b class="vbest">nice</b> sound the most natural.</p>
+  <div id="voiceList"></div>
+  <details class="vtip"><summary>Only robot voices here?</summary>
+    <p>The game can only use voices saved on this device. To add a natural one:</p>
+    <p><b>iPhone or iPad:</b> Settings, then Accessibility, then Spoken Content, then Voices, then English. Pick a voice like Ava, Zoe or Evan and download the <b>Enhanced</b> or <b>Premium</b> version. Then close the game fully, open it again, and pick that voice here.</p>
+    <p><b>Mac:</b> System Settings, then Accessibility, then Spoken Content, then System voice, then Manage Voices. Download an Enhanced or Premium voice.</p>
+    <p><b>Android:</b> Settings, search for Text to speech, choose Speech Services by Google, and install English voice data.</p>
+    <p><b>Chrome on a computer:</b> pick a voice starting with Google. These need the internet.</p>
+    <p>Siri's own voice can't be used by websites.</p>
+  </details>
+  <div class="vact"><button class="pill" id="voiceAuto"><span>Pick for me</span></button><button class="pill vdone" id="voiceClose"><span>Done</span></button></div>
+</div></div>
 <div class="party" id="party"><div class="box"><div id="partyPic"></div><h2 id="partyTxt">Great job!</h2></div></div>
 
 <script>
@@ -195,25 +239,49 @@ function tone(f, d=.15, type='sine', when=0, vol=.18){
 const yay = () => { [523,659,784,1047].forEach((f,i)=>tone(f,.25,'triangle',i*.09)); };
 const pop = () => tone(700,.08,'triangle');
 const soft = () => tone(260,.2,'sine',0,.12);
-let voice = null;
+let voice = null, voiceList = [];
+// Grown-up can pick a voice (saved). Otherwise we pick the most natural one the device has.
+let savedVoice = ''; try{ savedVoice = localStorage.getItem('lmf-voice')||''; }catch(e){}
+// robotic, novelty and "Eloquence" voices on Apple devices
+const BAD_VOICE = /compact|espeak|novelty|zarvox|bad news|bells|whisper|trinoids|albert|bubbles|boing|cellos|\bfred\b|jester|organ|superstar|wobble|junior|ralph|kathy|princess|deranged|hysterical|bahh|grandpa|grandma|rocko|shelley|eddy|\bflo\b|reed|sandy|good news|pipe/i;
+const GOOD_VOICE = /samantha|\bava\b|allison|susan|\bzoe\b|karen|serena|moira|tessa|aria|jenny|libby|sonia|emma|\bana\b|michelle|nicky|evan|nathan|joelle|noelle|siri/i;
+function voiceScore(v){
+  return (/premium/i.test(v.name)?80:0) + (/enhanced/i.test(v.name)?60:0) + (/natural|neural/i.test(v.name)?70:0)
+    + (/online/i.test(v.name)?30:0) + (/^google/i.test(v.name)?35:0)
+    + (GOOD_VOICE.test(v.name)?20:0) + (/en[-_](US|GB|AU|IE|CA)/i.test(v.lang)?5:0) + (v.default?3:0)
+    + (BAD_VOICE.test(v.name)?-200:0);
+}
 function pickVoice(){
   try{
-    const bad = /compact|espeak|novelty|zarvox|bad news|bells|whisper|trinoids|albert|bubbles|boing|cellos|fred|jester|organ|superstar|wobble|junior|ralph|kathy|princess|deranged|hysterical|bahh|grandpa|grandma|rocko|shelley|eddy|flo|reed|sandy/i;
-    const good = /samantha|ava|allison|susan|zoe|karen|serena|moira|tessa|aria|jenny|libby|sonia|emma|ana|michelle|nicky/i;
-    const score = v => (/natural|neural|online/i.test(v.name)?60:0) + (/enhanced|premium/i.test(v.name)?50:0) + (/google/i.test(v.name)?30:0)
-      + (good.test(v.name)?20:0) + (/en[-_]US/i.test(v.lang)?5:0) + (bad.test(v.name)?-200:0);
-    const vs = speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));
-    voice = vs.sort((a,b)=>score(b)-score(a))[0] || null;
+    voiceList = speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang)).sort((a,b)=>voiceScore(b)-voiceScore(a));
+    voice = (savedVoice && voiceList.find(v=>v.voiceURI===savedVoice||v.name===savedVoice)) || voiceList[0] || null;
+    if(document.getElementById('voicePanel')?.classList.contains('on')) drawVoices();
   }catch(e){}
 }
-try{ pickVoice(); speechSynthesis.addEventListener('voiceschanged', pickVoice); }catch(e){}
+try{ pickVoice(); speechSynthesis.addEventListener('voiceschanged', pickVoice); setTimeout(pickVoice, 600); }catch(e){}
 function say(t){
   try{
+    if(!voice) pickVoice();
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(t);
     if(voice){ u.voice = voice; u.lang = voice.lang; }
-    u.rate=.92; u.pitch=1.05; speechSynthesis.speak(u);
+    u.rate=.95; u.pitch=1; speechSynthesis.speak(u);
   }catch(e){}
+}
+function drawVoices(){
+  const list = document.getElementById('voiceList');
+  if(!voiceList.length){ list.innerHTML = '<p class="vnone">This device has not shared any voices yet. Try closing and opening the game again.</p>'; return; }
+  if(!voiceList.some(v=>voiceScore(v)>=55)) document.querySelector('.vtip').open = true;
+  list.innerHTML = voiceList.slice(0,24).map((v,i)=>{
+    const nice = v.name.replace(/^Microsoft |^Google /,'').replace(/ - English.*$/,'');
+    const tag = /premium|enhanced|natural|neural/i.test(v.name) || /^google/i.test(v.name) ? '<b class="vbest">nice</b>' : BAD_VOICE.test(v.name) ? '<b class="vbad">silly</b>' : '';
+    return `<button class="vrow${voice&&v.voiceURI===voice.voiceURI?' sel':''}" data-i="${i}"><span>${nice}</span>${tag}<small>${v.lang}</small></button>`;
+  }).join('');
+  list.querySelectorAll('.vrow').forEach(b=>b.onclick=()=>{
+    voice = voiceList[+b.dataset.i]; savedVoice = voice.voiceURI;
+    try{ localStorage.setItem('lmf-voice', savedVoice); }catch(e){}
+    drawVoices(); say('Hi! Welcome to the farm!');
+  });
 }
 const shuffle = a => { a=[...a]; for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];} return a; };
 const pick = a => a[Math.random()*a.length|0];
@@ -281,12 +349,39 @@ function drawFarm(){
   sk.addEventListener('click', nextSeason);
   sk.addEventListener('keydown', e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); nextSeason(); } });
   scene.querySelectorAll('.spot').forEach(g=>{
-    const go = () => { if(game.classList.contains('on')) return; pop(); openGame(g.dataset.id); };
+    const go = () => enterSpot(g);
     g.addEventListener('pointerdown',()=>g.classList.add('down'));
     ['pointerup','pointerleave','pointercancel'].forEach(ev=>g.addEventListener(ev,()=>g.classList.remove('down')));
     g.addEventListener('click',go);
     g.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); go(); } });
   });
+}
+// where each place's door is, relative to the place's centre (for the zoom-in)
+const DOOR = {barn:[0,10], shed:[0,9.5], coop:[0,5], garden:[0,3], market:[0,4]};
+let entering = false;
+function enterSpot(g){
+  if(entering || game.classList.contains('on')) return;
+  entering = true;
+  const id = g.dataset.id, s = SPOTS.find(x=>x.id===id), svg = scene.querySelector('svg');
+  // 1. show it's picked: the place bounces and glows, the others fade back
+  pop(); tone(880,.12,'triangle',.12);
+  scene.querySelectorAll('.spot').forEach(o=>o.classList.add(o===g?'picked':'dim'));
+  say(s.name+'!');
+  // 2. zoom into its door
+  setTimeout(()=>{
+    try{
+      const pt = svg.createSVGPoint(); pt.x = s.x + DOOR[id][0]; pt.y = s.y*1.6 + DOOR[id][1];
+      const sp = pt.matrixTransform(svg.getScreenCTM()), r = svg.getBoundingClientRect();
+      svg.style.transformOrigin = `${sp.x-r.left}px ${sp.y-r.top}px`;
+    }catch(e){}
+    scene.classList.add('zooming');
+  }, 520);
+  // 3. open the game
+  setTimeout(()=>{
+    openGame(id);
+    game.classList.add('enter');
+    setTimeout(()=>{ game.classList.remove('enter'); scene.classList.remove('zooming'); entering = false; drawFarm(); }, 400);
+  }, 1100);
 }
 function treeArt(){
   const c = SEASON[season].tree;
@@ -348,6 +443,12 @@ function startHold(e){ e.preventDefault(); holdStart=performance.now(); raf=requ
 function endHold(){ cancelAnimationFrame(raf); modeFill.style.transform='scaleX(0)'; }
 modeBtn.addEventListener('pointerdown',startHold);
 ['pointerup','pointerleave','pointercancel'].forEach(ev=>modeBtn.addEventListener(ev,endHold));
+
+// ---------- voice picker (for grown-ups) ----------
+const voicePanel = document.getElementById('voicePanel');
+document.getElementById('voiceBtn').onclick = () => { pickVoice(); drawVoices(); voicePanel.classList.add('on'); };
+document.getElementById('voiceClose').onclick = () => { voicePanel.classList.remove('on'); try{speechSynthesis.cancel();}catch(e){} };
+document.getElementById('voiceAuto').onclick = () => { savedVoice=''; try{ localStorage.removeItem('lmf-voice'); }catch(e){} pickVoice(); drawVoices(); say('Hi! Welcome to the farm!'); };
 
 // ---------- game shell ----------
 const game = document.getElementById('game'), play = document.getElementById('play'), promptEl = document.getElementById('prompt'), starsEl = document.getElementById('stars');
